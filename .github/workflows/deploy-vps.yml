@@ -1,0 +1,82 @@
+name: Deploy VPS
+
+# Deploya as imagens GHCR na VPS (Hostinger) via SSH.
+# A chave pública correspondente ao secret VPS_SSH_KEY deve estar
+# registada no painel da VPS (SSH keys) e o usuário usado é `kortexio`.
+#
+# Secrets necessários no repositório:
+#   VPS_SSH_KEY  - chave privada (ed25519) cujo par público está na VPS
+# Variables opcionais:
+#   VPS_HOST     - IP/host da VPS (default 195.179.193.136)
+#   VPS_PORT     - porta SSH (default 22)
+#
+# Dispara automaticamente após o "Publish Docker images" (GHCR) e
+# manualmente via workflow_dispatch.
+
+on:
+  workflow_run:
+    workflows: ["Publish Docker images"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps-kyc
+  cancel-in-progress: false
+
+env:
+  VPS_HOST: ${{ vars.VPS_HOST || '195.179.193.136' }}
+  VPS_USER: kortexio
+  VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+  APP_DIR: /home/kortexio/kyc
+
+jobs:
+  deploy:
+    if: >-
+      github.repository == 'vitorcastro78/KYC' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Copy deploy files
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "mkdir -p $APP_DIR/scripts"
+          for f in docker-compose.ghcr.yml docker-compose.vps.yml; do
+            if [ -f "$f" ]; then
+              scp -i ~/.ssh/deploy_key -P "$VPS_PORT" "$f" "$VPS_USER@$VPS_HOST:$APP_DIR/"
+            fi
+          done
+          for f in scripts/deploy-vps.sh scripts/vps-bootstrap.sh scripts/vps-align-db-password.sh; do
+            if [ -f "$f" ]; then
+              scp -i ~/.ssh/deploy_key -P "$VPS_PORT" "$f" "$VPS_USER@$VPS_HOST:$APP_DIR/scripts/"
+            fi
+          done
+
+      - name: Deploy (pull + up)
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "cd $APP_DIR && bash scripts/deploy-vps.sh .env"
+
+      - name: Align DB password with .env
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "bash $APP_DIR/scripts/vps-align-db-password.sh"
+
+      - name: Apply EF migrations
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "cd $APP_DIR && docker compose --env-file .env -f docker-compose.ghcr.yml -f docker-compose.vps.yml run --rm --no-deps kyc-web --migrate-only"
+
+      - name: Health check
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'cd "$HOME/kyc" && set -a && . ./.env && set +a && for i in $(seq 1 30); do if curl -fsS "http://localhost:${KYC_WEB_PORT:-8080}/health"; then echo; echo "Health OK"; exit 0; fi; sleep 3; done; echo "Health falhou"; exit 1'
