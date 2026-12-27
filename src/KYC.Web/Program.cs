@@ -235,6 +235,16 @@ app.MapGet("/api/admin/compliance/metrics", async (IComplianceMetricsService met
 .WithSummary("Métricas de triagem (FP/FN) e biometria (FRR, liveness)")
 .Produces(StatusCodes.Status200OK);
 
+app.MapGet("/api/admin/agent/metrics", async (IAgentMetricsService metrics, CancellationToken ct) =>
+{
+    var bundle = await metrics.GetMetricsAsync(ct);
+    return Results.Ok(bundle);
+}).RequireAuthorization(policy => policy.RequireRole("KYC.Admin", "KYC.Auditor"))
+.WithName("GetAgentMetrics")
+.WithTags("Compliance", "Admin")
+.WithSummary("Métricas do agente master (retries/fallback/escalação)")
+.Produces(StatusCodes.Status200OK);
+
 app.MapGet("/api/openapi/info", () => Results.Ok(new
 {
     title = "KYC AI Platform API",

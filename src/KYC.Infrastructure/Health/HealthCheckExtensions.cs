@@ -1,3 +1,4 @@
+using KYC.Infrastructure.Agent;
 using KYC.Infrastructure.LLM;
 using KYC.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +46,13 @@ public static class HealthCheckExtensions
                 _ => new RabbitMqHealthCheck(rabbitCs),
                 HealthStatus.Degraded,
                 ["messaging"]));
+
+        if (!string.IsNullOrWhiteSpace(cs))
+            checks.Add(new HealthCheckRegistration(
+                "agent-master",
+                sp => new AgentMasterHealthCheck(sp.GetRequiredService<KycDbContext>()),
+                HealthStatus.Degraded,
+                ["agent", "orchestration"]));
 
         return services;
     }

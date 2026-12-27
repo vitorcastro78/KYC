@@ -19,6 +19,8 @@ public class KycDbContext(DbContextOptions<KycDbContext> options) : DbContext(op
     public DbSet<ScoringEngineConfig> ScoringEngineConfigs => Set<ScoringEngineConfig>();
     public DbSet<DpiaRecord> DpiaRecords => Set<DpiaRecord>();
     public DbSet<AmlComplianceReport> AmlComplianceReports => Set<AmlComplianceReport>();
+    public DbSet<AgentRun> AgentRuns => Set<AgentRun>();
+    public DbSet<AgentTask> AgentTasks => Set<AgentTask>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using KYC.Application.Interfaces;
 
+using KYC.Infrastructure.Agent;
 using KYC.Infrastructure.BackgroundJobs;
 using KYC.Application.Services;
 using KYC.Infrastructure.Compliance;
@@ -42,6 +43,11 @@ public static class DependencyInjection
                 .AddInterceptors(sp.GetRequiredService<RegulatoryVersionSaveChangesInterceptor>()));
 
         services.AddScoped<IKycCaseRepository, KycCaseRepository>();
+        services.AddScoped<IAgentOrchestrationRepository, AgentOrchestrationRepository>();
+        services.AddSingleton(new AgentMasterOptions
+        {
+            FallbackEnabled = configuration.GetValue("Agents:FallbackEnabled", true)
+        });
         services.AddScoped<IKycAnalyticsRepository, KycAnalyticsRepository>();
         services.AddScoped<IKycCaseScanProgressRepository, KycCaseScanProgressRepository>();
         services.AddScoped<IAuditReadRepository, AuditReadRepository>();
@@ -83,6 +89,7 @@ public static class DependencyInjection
         services.AddScoped<IUifReportingService, UifReportingService>();
         services.AddScoped<IAssetFreezeNotificationService, AssetFreezeNotificationService>();
         services.AddScoped<IComplianceMetricsService, ComplianceMetricsService>();
+        services.AddScoped<IAgentMetricsService, AgentMetricsService>();
         services.Configure<DataRetentionOptions>(configuration.GetSection(DataRetentionOptions.SectionName));
 
         services.AddKycHealthChecks(configuration);

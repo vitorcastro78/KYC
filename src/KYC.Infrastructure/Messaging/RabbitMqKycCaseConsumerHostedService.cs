@@ -1,5 +1,7 @@
 using KYC.Application.Cases;
 using KYC.Application.Interfaces;
+using KYC.Application.Services;
+using KYC.Domain.Enums;
 using KYC.Infrastructure.Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,11 +48,24 @@ public sealed class RabbitMqKycCaseConsumerHostedService(
                         return;
 
                     await using var scope = scopeFactory.CreateAsyncScope();
-                    var runner = scope.ServiceProvider.GetRequiredService<IKycCasePipelineRunner>();
-                    if (string.Equals(msg.Kind, "rescreen", StringComparison.OrdinalIgnoreCase))
-                        await runner.RunRescreenAsync(msg.CaseId, msg.ActorId ?? "System", stoppingToken);
+                    if (configuration.GetValue("Agents:Enabled", false))
+                    {
+                        // Orquestração agentic: master cria/coordena o AgentRun; o pipeline tradicional fica como rollback.
+                        var master = scope.ServiceProvider.GetRequiredService<AgentMaster>();
+                        var trigger = string.Equals(msg.Kind, "rescreen", StringComparison.OrdinalIgnoreCase)
+                            ? AgentRunTrigger.Rescreen
+                            : AgentRunTrigger.CaseStarted;
+                        var run = await master.CreateRunAsync(msg.CaseId, trigger, stoppingToken);
+                        await master.ExecuteRunAsync(run.Id, stoppingToken);
+                    }
                     else
-                        await runner.RunCaseStartedAsync(msg.CaseId, stoppingToken);
+                    {
+                        var runner = scope.ServiceProvider.GetRequiredService<IKycCasePipelineRunner>();
+                        if (string.Equals(msg.Kind, "rescreen", StringComparison.OrdinalIgnoreCase))
+                            await runner.RunRescreenAsync(msg.CaseId, msg.ActorId ?? "System", stoppingToken);
+                        else
+                            await runner.RunCaseStartedAsync(msg.CaseId, stoppingToken);
+                    }
 
                     await channel.BasicAckAsync(ea.DeliveryTag, false, stoppingToken);
                 }

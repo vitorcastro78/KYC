@@ -345,6 +345,22 @@ public class KycCase
         AppendAudit(AuditEntry.Create(Id, "ScanAwaitingHumanReview", actorId, "Agent"));
     }
 
+    /// <summary>
+    /// Encaminha o caso para revisão humana a partir de um estado ativo (Pending/InProgress/UnderReview).
+    /// Usado pelo agente master quando um run escala ou falha: o agente não decide, mas garante que um
+    /// humano revê o caso. Não atua sobre casos já decididos (Approved/Rejected).
+    /// </summary>
+    public void RouteToHumanReviewByAgent(string actorId, string reason)
+    {
+        if (Status is KycStatus.Approved or KycStatus.Rejected)
+            return; // caso já decidido — o agente não o reabre.
+
+        if (Status != KycStatus.UnderReview)
+            Status = KycStatus.UnderReview;
+
+        AppendAudit(AuditEntry.Create(Id, "AgentRoutedToHumanReview", actorId, "Agent", reason));
+    }
+
     public void PrepareForAutomaticRescreen(string actorId)
     {
         EnsureStatus(KycStatus.InProgress, KycStatus.UnderReview, KycStatus.Approved);

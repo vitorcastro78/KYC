@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace KYC.Web.Integration.Tests.Support;
 
@@ -43,6 +44,10 @@ public sealed class KycWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
+            // Isola o host dos serviços de background (seed/retention/scheduler/polling/pipeline),
+            // que dependem de PostgreSQL/RabbitMQ no arranque. A config Testing:DisableBackgroundServices
+            // é lida no registo (antes de o factory a aplicar), por isso removemos os IHostedService aqui.
+            services.RemoveAll<IHostedService>();
             services.RemoveAll<IKycCaseRepository>();
             services.AddSingleton<IKycCaseRepository>(Repository);
             services.RemoveAll<IKycCaseRealtimeNotifier>();

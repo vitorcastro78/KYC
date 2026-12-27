@@ -7,6 +7,14 @@ obj/
 .env.local
 appsettings.*.local.json
 secrets.json
+.hostinger-token
+*.token
+.vps-key
+.vps-key.pub
+.CodeForge/
+*.pem
+.db-password
+.run-kyc.cmd
 *.local.json
 *.log
 TestResults/
