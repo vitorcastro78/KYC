@@ -117,8 +117,11 @@ public class CaseParty
         VerificationMethod = IdentityVerificationMethod.ThirdPartyReliance;
         VerificationStatus = IdentityVerificationStatus.Verified;
         VerifiedAt = DateTime.UtcNow;
+        // Fallback sintético livre de colisões: granularidade de segundos colidia
+        // (duplo submit / dois UBOs no mesmo segundo) e a lookup por VerificationSessionId
+        // usa FirstOrDefault, podendo resolver a party/caso errado. Guid garante unicidade.
         VerificationSessionId = string.IsNullOrWhiteSpace(documentReference)
-            ? $"manual-{DateTime.UtcNow:yyyyMMddHHmmss}"
+            ? $"manual-{Guid.NewGuid()}"
             : documentReference.Trim();
     }
 

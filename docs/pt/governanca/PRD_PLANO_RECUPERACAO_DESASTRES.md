@@ -9,7 +9,7 @@
 | PostgreSQL KYC | 4 h | 15 min | Restore backup + `dotnet ef database update` |
 | KYC.Web + Workers | 2 h | 0 (stateless) | Redeploy imagem Docker última estável |
 | Documentos `Data/cases/` | 8 h | 24 h | Restore volume backup |
-| ContextMemory | 8 h | N/A | Reconfigurar modelo no ContextMemory |
+| Endpoint LLM | 8 h | N/A | Reconfigurar modelo no endpoint LLM |
 
 ## 2. Backups
 

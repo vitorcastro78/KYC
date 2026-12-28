@@ -19,14 +19,10 @@
     "UrlRewriteMsiUrl": "https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi",
     "ArrMsiUrl": "https://download.microsoft.com/download/E/E/0/EE0CB74D-63B4-4FA4-AF13-5742F7560A44/requestRouter_amd64.msi"
   },
-  "ContextMemory": {
-    "BaseUrl": "http://localhost:5100",
-    "AppId": "kyc",
-    "ApiKey": "cm_kyc_local_key",
-    "UserId": "kyc-jobs"
-  },
   "LLM": {
-    "Model": "qwen3.5:9b"
+    "BaseUrl": "https://server.kortexio.io/v1",
+    "ApiKey": "",
+    "Model": "qwen4-35b-a3b-gsq-rco-iq3_xxs"
   },
   "PostgreSql": {
     "Port": 5432,

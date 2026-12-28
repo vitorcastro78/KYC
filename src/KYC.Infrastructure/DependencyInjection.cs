@@ -183,8 +183,8 @@ public static class DependencyInjection
             .AddPolicyHandler(GetRetryPolicy());
         openSanctionsBuilder.AddPolicyHandler(GetCircuitBreakerPolicy());
 
-        // A inferência corre no harness CodeForge (KycHarnessChat -> LLM:BaseUrl). O ContextMemory foi
-        // removido; a memória de relatórios usa a wiki de projecto do harness (Memory.ProjectWikiWrite).
+        // A inferência corre no harness CodeForge (KycHarnessChat -> LLM:BaseUrl); a memória de
+        // relatórios usa a wiki de projecto do harness (Memory.ProjectWikiWrite).
 
         var newsBase = configuration["NewsApi:BaseUrl"] ?? "https://newsapi.org/";
         var newsUserAgent = configuration["NewsApi:UserAgent"]

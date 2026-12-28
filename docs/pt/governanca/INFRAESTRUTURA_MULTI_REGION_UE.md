@@ -9,7 +9,7 @@ Região primária (ex: West Europe)
   ├── AKS / VM: kyc-web, kyc-workers
   ├── PostgreSQL Flexible (HA zone-redundant)
   ├── Blob Storage (documentos — fase 2)
-  └── ContextMemory (GPU node ou serviço dedicado)
+  └── Endpoint LLM (nó GPU ou serviço dedicado)
 
 Região DR (ex: North Europe)
   ├── PostgreSQL read replica / geo-restore

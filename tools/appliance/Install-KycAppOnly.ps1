@@ -3,7 +3,7 @@
 .SYNOPSIS
     Instala ou actualiza apenas KYC (App + Workers) em C:\Platform.
     PostgreSQL e IIS devem existir (use Install-KYCAppliance.ps1 na 1.ª vez).
-    LLM via ContextMemory (configure ContextMemory em appsettings).
+    LLM via OpenAI-compatible endpoint (configure LLM em appsettings).
 #>
 [CmdletBinding()]
 param(

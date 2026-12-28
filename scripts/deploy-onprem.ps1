@@ -1,4 +1,4 @@
-# Deploy on-prem via docker compose (ContextMemory-style stack)
+# Deploy on-prem via docker compose (self-hosted stack)
 param(
     [string]$EnvFile = ".env",
     [switch]$FromGhcr

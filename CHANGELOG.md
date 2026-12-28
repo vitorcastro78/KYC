@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- ContextMemory as the sole LLM gateway (scoring, OCR vision, report wiki).
+- CodeForge harness (OpenAI-compatible LLM endpoint) as the sole LLM gateway (scoring, OCR vision, report wiki).
 - Release pipeline: release-please, GHCR Docker images, Windows appliance, PyPI/npm SDKs, announce workflows.
 - Canonical docs packs under `docs/pt|en|es/` with consolidated operations guide.
 

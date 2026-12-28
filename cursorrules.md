@@ -55,7 +55,7 @@
 ### Reproducibilidade e IA
 - SEMPRE snapshot scoring (`SetScoringEngineSnapshot`) antes do LLM
 - SEMPRE `LlmPromptHash` em `AuditEntry` para acções `LlmRiskScored` / `LlmReportGenerated`
-- RPB: `aiModelsJson` com `provider=contextmemory` (sem providers cloud directos)
+- RPB: `aiModelsJson` com `provider=codeforge-harness` (sem providers cloud directos)
 
 ### RGPD / explainability
 - NUNCA auto-approve fora de Low + score ≤30 sem High/Critical/sanções

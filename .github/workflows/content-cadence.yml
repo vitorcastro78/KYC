@@ -24,7 +24,7 @@ jobs:
           HOOKS=(
             "Corporate KYC that keeps the human in the loop — Art. 22 by design."
             "Sanctions, PEP, adverse media, documents — one on-prem pipeline."
-            "Risk scoring via ContextMemory. Your data stays where you host it."
+            "Risk scoring via a self-hosted LLM. Your data stays where you host it."
             "BdP-ready audit trail: every LLM decision has a prompt hash."
             "From NIF to narrative report without shipping PII to a cloud LLM."
             "Self-host KYC: Docker Compose or Windows appliance — your choice."

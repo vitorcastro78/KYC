@@ -6,7 +6,7 @@ namespace KYC.Infrastructure.LLM;
 
 /// <summary>
 /// Persiste relatórios KYC na memória de projecto do harness CodeForge
-/// (<c>.CodeForge/wiki/&lt;pageId&gt;.md</c>), substituindo o ContextMemory Global Wiki.
+/// (<c>.CodeForge/wiki/&lt;pageId&gt;.md</c>).
 /// </summary>
 public sealed class ReportWikiWriter(
     IConfiguration configuration,

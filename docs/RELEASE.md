@@ -1,6 +1,6 @@
 # Releasing KYC AI Platform
 
-Release flow mirrors [ContextMemory](https://github.com/Kortexio/ContextMemory): conventional commits → release-please → GitHub Release → Docker / SDKs / announcements.
+Release flow: conventional commits → release-please → GitHub Release → Docker / SDKs / announcements.
 
 ## Pipeline
 

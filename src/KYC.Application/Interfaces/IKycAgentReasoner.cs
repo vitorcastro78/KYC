@@ -2,7 +2,7 @@ namespace KYC.Application.Interfaces;
 
 /// <summary>
 /// Raciocínio LLM genérico para os agentes do grafo agentic, via o harness CodeForge
-/// (endpoint OpenAI-compatible <c>LLM:BaseUrl</c>). Substitui o gateway ContextMemory.
+/// (endpoint OpenAI-compatible <c>LLM:BaseUrl</c>).
 /// </summary>
 public interface IKycAgentReasoner
 {

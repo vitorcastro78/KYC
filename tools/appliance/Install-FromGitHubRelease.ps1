@@ -4,7 +4,7 @@
     Instala o KYC a partir de um release GitHub (instalador .exe gerado pelo CI).
 
 .EXAMPLE
-    # Setup completo (Postgres + IIS + KYC do GitHub; LLM via ContextMemory)
+    # Setup completo (Postgres + IIS + KYC do GitHub; LLM via OpenAI-compatible endpoint)
     .\Install-FromGitHubRelease.ps1 -ConfigPath .\install-config.json
 
 .EXAMPLE

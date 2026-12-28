@@ -33,8 +33,22 @@ public static class AuthEndpoints
         var returnUrl = form["returnUrl"].ToString();
 
         var target = ReturnUrlNormalizer.Normalize(returnUrl);
-        var result = await signInManager.PasswordSignInAsync(
-            email, password, rememberMe, lockoutOnFailure: true);
+
+        SignInResult result;
+        try
+        {
+            result = await signInManager.PasswordSignInAsync(
+                email, password, rememberMe, lockoutOnFailure: true);
+        }
+        catch (Exception ex)
+        {
+            // Uma falha de infra-estrutura (ex.: BD inacessível ou credencial inválida)
+            // não deve rebentar o login com 500. Degrada de forma controlada, com
+            // mensagem amigável, e regista o erro para diagnóstico.
+            loggerFactory.CreateLogger("KYC.Auth")
+                .LogError(ex, "Falha ao autenticar {Email}: infra-estrutura indisponível.", email);
+            return Results.Redirect($"/Identity/Account/Login?returnUrl={Uri.EscapeDataString(target)}&error=unavailable");
+        }
 
         if (result.Succeeded)
         {

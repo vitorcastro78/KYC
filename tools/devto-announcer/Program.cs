@@ -58,7 +58,7 @@ public static class ArticleFormatter
         var sb = new StringBuilder();
         sb.AppendLine($"KYC AI Platform **{tagName}** is out.");
         sb.AppendLine();
-        sb.AppendLine("On-prem corporate KYC for Portugal — sanctions/PEP/media, document ingestion, and ContextMemory scoring with a human review loop.");
+        sb.AppendLine("On-prem corporate KYC for Portugal — sanctions/PEP/media, document ingestion, and self-hosted LLM scoring with a human review loop.");
         sb.AppendLine();
         sb.AppendLine("## Release notes");
         sb.AppendLine();

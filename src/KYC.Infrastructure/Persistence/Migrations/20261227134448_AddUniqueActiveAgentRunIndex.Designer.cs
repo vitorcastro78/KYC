@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using Pgvector;
 
 #nullable disable
 
@@ -928,33 +927,6 @@ namespace KYC.Infrastructure.Persistence.Migrations
                     b.HasKey("KycCaseId");
 
                     b.ToTable("kyc_case_scan_progress", (string)null);
-                });
-
-            modelBuilder.Entity("KYC.Infrastructure.Persistence.Entities.ReportEmbedding", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("ContentChunk")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<HalfVector>("Embedding")
-                        .IsRequired()
-                        .HasColumnType("halfvec(2048)");
-
-                    b.Property<Guid>("KycCaseId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("KycCaseId");
-
-                    b.ToTable("report_embeddings", (string)null);
                 });
 
             modelBuilder.Entity("KYC.Domain.Entities.AgentTask", b =>

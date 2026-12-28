@@ -6,7 +6,7 @@ namespace KYC.Infrastructure.LLM;
 
 /// <summary>
 /// Inferência LLM via o harness CodeForge (OpenAI-compatible <c>/chat/completions</c>).
-/// Substitui o gateway ContextMemory: fala diretamente com o modelo configurado em <c>LLM:BaseUrl</c>.
+/// Fala diretamente com o modelo configurado em <c>LLM:BaseUrl</c>.
 /// </summary>
 public static class KycHarnessChat
 {

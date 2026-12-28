@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 namespace KYC.Infrastructure.LLM;
 
 /// <summary>
-/// Catálogo de modelos LLM. Sem ContextMemory: devolve o modelo configurado em <c>LLM:Model</c>
+/// Catálogo de modelos LLM. Devolve o modelo configurado em <c>LLM:Model</c>
 /// (o harness CodeForge fala diretamente com esse modelo em <c>LLM:BaseUrl</c>).
 /// </summary>
 public sealed class LlmModelCatalog(

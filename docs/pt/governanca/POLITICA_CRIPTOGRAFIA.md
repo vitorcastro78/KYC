@@ -9,7 +9,7 @@
 | Browser ↔ aplicação | TLS 1.2+ | HTTPS obrigatório homologação/prod; HSTS |
 | API externas (UIF, BdP, identidade) | TLS 1.2+ | HttpClient .NET com validação certificado |
 | PostgreSQL | TLS opcional | `KYC_DB_CONNECTION` com `SSL Mode` conforme infra |
-| ContextMemory | TLS recomendado | Rede interna ou TLS no reverse proxy |
+| Endpoint LLM | TLS recomendado | Rede interna ou TLS no reverse proxy |
 
 ## 2. Criptografia em repouso
 

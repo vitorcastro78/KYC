@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 $catalog = @{
     "vitorcastro78/KYC" = @(
         "kyc", "aml", "know-your-customer", "blazor", "csharp", "dotnet",
-        "postgresql", "contextmemory", "sanctions", "pep",
+        "postgresql", "llm", "sanctions", "pep",
         "self-hosted", "agpl", "open-source", "fintech", "compliance"
     )
     "vitorcastro78/CreditAI" = @(

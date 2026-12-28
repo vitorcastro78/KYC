@@ -1,7 +1,7 @@
 # Documentação da Aplicação — KYC AI Platform
 
 > **Versão do documento:** Maio 2026 · Branch `feature/kyc-document-ingestion`  
-> **Stack:** .NET 9 · Blazor Server · PostgreSQL 16 · ContextMemory · Workers  
+> **Stack:** .NET 9 · Blazor Server · PostgreSQL 16 · LLM (CodeForge harness) · Workers  
 > **Âmbito:** documentação unificada para equipas técnicas, compliance e geração de manuais.
 
 ---
@@ -49,7 +49,7 @@ NIF + montante + relação (ocasional/continuada)
   → KycCase InProgress
   → Entity resolution (GLEIF / RCBE)
   → UBO graph (GLEIF Level 2 + partes do caso)
-  → Pipeline paralelo: sanções, media, AT, CITIUS, ICIJ, Scoring ContextMemory
+  → Pipeline paralelo: sanções, media, AT, CITIUS, ICIJ, Scoring LLM
   → RiskSignals + RiskScore
   → Relatório narrativo (8 secções + Art. 22)
   → Workflow: auto-approve (Low) | revisão | aprovação/rejeição
@@ -78,7 +78,7 @@ Upload UI/API → CaseDocument (Pending) → ficheiro em Data/cases/{caseId}/doc
 | API | Minimal APIs (`Program.cs`), webhook identidade |
 | ORM | EF Core 9, PostgreSQL 16 |
 | CQRS | MediatR |
-| LLM | Gateway ContextMemory — OpenAI-compatible `POST /v1/chat/completions` + Global Wiki |
+| LLM | Endpoint OpenAI-compatible `POST /v1/chat/completions` (CodeForge harness) |
 | Auth | Microsoft Entra ID (OIDC) ou ASP.NET Identity (dev) |
 | Secrets | `.env` / Azure Key Vault (`KYC_KEYVAULT_NAME`) |
 | Messaging | Azure Service Bus, RabbitMQ ou in-memory |
@@ -161,7 +161,7 @@ RCBE: `RcbeDiscrepancyDetected`, `RcbeDiscrepancyReported`.
 | GLEIF | `IEntityResolutionService` | API pública | ✅ |
 | RCBE | `IRcbeRegistryService` | URL configurável | Fallback / mock |
 | OFAC / EU sanctions | Workers + índice local | `Data/ofac`, `Data/eu-fsf` | Download periódico |
-| ContextMemory | `IKycLlmEngine` / `IContextMemoryWikiClient` | `ContextMemory:*` | Gateway |
+| LLM | `IKycLlmEngine` / `IKycAgentReasoner` | `LLM:*` | Endpoint OpenAI-compatible |
 | Identidade | `IIdentityVerificationService` | `IdentityVerification:*` | Stub se sem URL |
 | UIF (SAR) | `IUifReportingService` | `Uif:*` | Ref. sintética |
 | Congelamento BdP | `IAssetFreezeNotificationService` | `BdpAssetFreeze:*` | Log only |
@@ -230,7 +230,8 @@ Hub `KycHub`: progresso de triagem, relatório pronto, alertas compliance (SAR, 
 
 ```env
 KYC_DB_CONNECTION=Host=...;Database=...;Username=...;Password=...
-CONTEXT_MEMORY_BASE_URL=http://host.docker.internal:11434
+LLM_BASE_URL=https://server.kortexio.io/v1
+LLM_API_KEY=
 AzureAd__Enabled=true|false
 IdentityVerification__BaseUrl=...
 IdentityVerification__WebhookSecret=...
@@ -254,7 +255,7 @@ Compliance__SupervisorGroupObjectId=<guid-grupo-AD>
 - **AuthDbContext** — utilizadores Identity (dev)
 - Migrations em `src/KYC.Infrastructure/Migrations/`
 - **Audit imutável:** trigger `tr_audit_entries_immutable`
-- **ContextMemory Global Wiki:** conhecimento dos relatórios
+- **Report wiki:** conhecimento dos relatórios
 
 Aplicar: `dotnet ef database update --project src/KYC.Infrastructure --startup-project src/KYC.Web`
 

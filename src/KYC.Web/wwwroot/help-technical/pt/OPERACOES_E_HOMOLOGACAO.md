@@ -7,23 +7,21 @@
 
 ## 1. Deploy on-prem
 
-Layout alinhado a [ContextMemory](https://github.com/Kortexio/ContextMemory): `docker-compose.yml` (build), `docker-compose.ghcr.yml` (imagens), `docker-compose.contextmemory.yml` (CM opcional via GHCR), `.env.example`, `scripts/docker-run.*`.
+Layout: `docker-compose.yml` (build), `docker-compose.ghcr.yml` (imagens), `.env.example`, `scripts/docker-run.*`.
 
 ### 1.1 Pré-requisitos
 
 - Docker e Docker Compose
-- ContextMemory acessível (`CONTEXT_MEMORY_BASE_URL`, ex. `http://localhost:5100`) — self-host via [Kortexio/ContextMemory](https://github.com/Kortexio/ContextMemory) ou o overlay abaixo
+- Endpoint LLM acessível (`LLM_BASE_URL`, ex. `https://server.kortexio.io/v1`) — endpoint OpenAI-compatible auto-hospedado
 - Ficheiro `.env` (copiar de `.env.example`) — **nunca commitar**
 
 ### 1.2 Arranque (build local)
 
 ```bash
 cp .env.example .env
-# Editar POSTGRES_PASSWORD, RABBITMQ_PASSWORD, KYC_ADMIN_PASSWORD, CONTEXT_MEMORY_*
+# Editar POSTGRES_PASSWORD, RABBITMQ_PASSWORD, KYC_ADMIN_PASSWORD, LLM_BASE_URL, LLM_API_KEY, DEFAULT_LLM_MODEL
 
 docker compose up --build -d
-# ou com ContextMemory a partir do GHCR:
-# docker compose -f docker-compose.yml -f docker-compose.contextmemory.yml up --build -d
 # ou: ./scripts/docker-run.sh --build
 # ou: .\scripts\docker-run.ps1 -Build
 ```
@@ -163,7 +161,7 @@ Push/PR para `main`, `develop` ou `feature/*` → `.github/workflows/ci.yml`.
 | Item | Verificação |
 |------|-------------|
 | BD | `KYC_DB_CONNECTION` + `dotnet ef database update` |
-| ContextMemory | `CONTEXT_MEMORY_BASE_URL` acessível |
+| Endpoint LLM | `LLM_BASE_URL` acessível |
 | PAC | Activa (seed ou Admin → Settings) |
 | Utilizadores | Analista + Supervisor + Admin |
 | Testes auto | `dotnet test` — 0 falhas antes de E2E manual |

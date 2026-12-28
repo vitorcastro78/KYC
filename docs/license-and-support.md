@@ -2,7 +2,7 @@
 
 ## Licensing
 
-KYC AI Platform is released under the **GNU Affero General Public License v3.0 (AGPL-3.0)**, the same license as [ContextMemory](https://github.com/Kortexio/ContextMemory). See [`LICENSE`](../LICENSE) for the full text.
+KYC AI Platform is released under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [`LICENSE`](../LICENSE) for the full text.
 
 In short: you are free to use, modify, and self-host this software, including commercially. If you run a modified version as a network service, the AGPL requires you to make your modified source available to that service's users under the same license.
 
@@ -18,4 +18,4 @@ For enterprise integration and BdP homologation support, reach the commercial te
 
 ---
 
-*KYC AI Platform — corporate KYC with ContextMemory. Open-source core aligned with [Kortexio](https://kortexio.io).*
+*KYC AI Platform — corporate KYC with self-hosted AI. Open-source core aligned with [Kortexio](https://kortexio.io).*

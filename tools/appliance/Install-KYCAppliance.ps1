@@ -1,7 +1,7 @@
 #Requires -RunAsAdministrator
 <#
   Instala KYC + PostgreSQL no Windows (sem Docker).
-  LLM via ContextMemory gateway (configurar ContextMemory).
+  LLM via OpenAI-compatible endpoint (configurar LLM.BaseUrl em install-config.json).
   HTTPS via IIS (porta 443) com dominio interno (ex: kyc.empresa.local).
 
   Outros PCs na LAN acedem: https://kyc.empresa.local
@@ -177,13 +177,13 @@ $env:PGPASSWORD = $pgSuper
 $env:PGPASSWORD = $null
 $pgService = (Get-Service postgresql* | Select-Object -First 1).Name
 
-# --- ContextMemory (LLM gateway) ---
-Write-Step "ContextMemory"
-$cm = $config.ContextMemory
-if (-not $cm -or [string]::IsNullOrWhiteSpace([string]$cm.BaseUrl) -or [string]::IsNullOrWhiteSpace([string]$cm.ApiKey)) {
-    throw "Defina ContextMemory.BaseUrl e ContextMemory.ApiKey em install-config.json"
+# --- LLM (OpenAI-compatible endpoint) ---
+Write-Step "LLM"
+$llm = $config.LLM
+if (-not $llm -or [string]::IsNullOrWhiteSpace([string]$llm.BaseUrl)) {
+    throw "Defina LLM.BaseUrl em install-config.json"
 }
-Write-Host "Gateway: $($cm.BaseUrl) (app=$($cm.AppId))" -ForegroundColor Gray
+Write-Host "LLM endpoint: $($llm.BaseUrl)" -ForegroundColor Gray
 
 # --- KYC ---
 Write-Step "KYC (Web + Workers)"
@@ -215,20 +215,16 @@ if ($installer -and (Test-Path $installer)) {
 }
 
 $conn = "Host=127.0.0.1;Port=5432;Database=$dbName;Username=$dbUser;Password=$dbPass"
-$llmModel = if ($config.LLM -and $config.LLM.Model) { [string]$config.LLM.Model } else { "qwen3.5:9b" }
+$llmModel = if ($config.LLM -and $config.LLM.Model) { [string]$config.LLM.Model } else { "qwen4-35b-a3b-gsq-rco-iq3_xxs" }
 $appSettings = @{
     Hosting = @{ BehindReverseProxy = $true }
     ConnectionStrings = @{ KycDatabase = $conn }
     LLM = @{
+        BaseUrl = [string]$llm.BaseUrl
+        ApiKey = if ($llm.ApiKey) { [string]$llm.ApiKey } else { "" }
         Model = $llmModel
         UseLlmForScoring = $true
         EnrichReportsWithLlm = $true
-    }
-    ContextMemory = @{
-        BaseUrl = [string]$cm.BaseUrl
-        AppId = if ($cm.AppId) { [string]$cm.AppId } else { "kyc" }
-        ApiKey = [string]$cm.ApiKey
-        UserId = if ($cm.UserId) { [string]$cm.UserId } else { "kyc-jobs" }
     }
     Auth = @{ AdminEmail = $config.Auth.AdminEmail; AdminPassword = $config.Auth.AdminPassword }
     DataProtection = @{ KeysPath = "$root\App\DataProtection-Keys" }

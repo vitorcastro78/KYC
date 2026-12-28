@@ -20,7 +20,7 @@ public static class HealthCheckExtensions
         if (!string.IsNullOrWhiteSpace(cs))
             checks.AddDbContextCheck<KycDbContext>("postgres", failureStatus: HealthStatus.Unhealthy);
 
-        // O health check do LLM usa o harness CodeForge (KycHarnessChat.IsReachableAsync), sem ContextMemory.
+        // O health check do LLM usa o harness CodeForge (KycHarnessChat.IsReachableAsync).
 
         checks.Add(new HealthCheckRegistration(
             "ofac-sls",

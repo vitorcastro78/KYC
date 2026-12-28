@@ -11,7 +11,7 @@ public static partial class PostFormatter
     [
         "Corporate KYC that keeps the human in the loop.",
         "Sanctions, PEP, media, documents — one on-prem pipeline.",
-        "Risk scoring via ContextMemory. Data stays where you host it.",
+        "Risk scoring on your own infrastructure. Data stays where you host it.",
         "BdP-ready audit trail: every LLM decision has a prompt hash.",
         "Open-source KYC for Portuguese corporate credit."
     ];
@@ -33,7 +33,7 @@ public static partial class PostFormatter
         }
         else
         {
-            sb.AppendLine("Self-host Blazor + workers. Scoring and reports via ContextMemory.");
+            sb.AppendLine("Self-host Blazor + workers. Scoring and reports via your own LLM endpoint.");
         }
         sb.AppendLine();
         sb.AppendLine($"Try it: {notesUrl}");
