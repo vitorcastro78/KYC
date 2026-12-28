@@ -1,3 +1,5 @@
+using KYC.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -11,6 +13,7 @@ namespace KYC.Infrastructure.Persistence.Migrations
     /// incluindo quando a base foi baselined por <see cref="KycMigrationBaseline"/>).
     /// Protegido por DO/IF EXISTS: em bases novas (já com ModelName) é um no-op.
     /// </summary>
+    [DbContext(typeof(KycDbContext))]
     [Migration("20261228120000_FixScoringEngineConfigModelColumns")]
     public partial class FixScoringEngineConfigModelColumns : Migration
     {
