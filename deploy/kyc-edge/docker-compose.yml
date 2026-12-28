@@ -1,0 +1,33 @@
+# Edge reverso para kyc.kortexio.io (Traefik -> nginx edge -> kyc-web:8080).
+# Mesmo padrao dos demais *-edge em /opt/kortexio/<nome>-edge/ na VPS.
+# Deploy: copiar esta pasta para /opt/kortexio/kyc-edge/ e `docker compose up -d`.
+# Pre-requisitos: stack KYC deployada (rede kyc_kyc-net) e Traefik (rede kortexio_kortexio).
+services:
+  kyc-edge:
+    image: nginx:alpine
+    container_name: kortexio-kyc-edge
+    restart: unless-stopped
+    networks: [edge, kycnet]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=kortexio_kortexio
+      - "traefik.http.routers.kyc.rule=Host(`kyc.kortexio.io`)"
+      - traefik.http.routers.kyc.entrypoints=websecure
+      - traefik.http.routers.kyc.tls.certresolver=letsencrypt
+      - traefik.http.routers.kyc.priority=100
+      - traefik.http.routers.kyc.service=kyc
+      - traefik.http.services.kyc.loadbalancer.server.port=8080
+      - "traefik.http.routers.kyc-http.rule=Host(`kyc.kortexio.io`)"
+      - traefik.http.routers.kyc-http.entrypoints=web
+      - traefik.http.routers.kyc-http.middlewares=kyc-https
+      - traefik.http.middlewares.kyc-https.redirectscheme.scheme=https
+
+networks:
+  edge:
+    name: kortexio_kortexio
+    external: true
+  kycnet:
+    name: kyc_kyc-net
+    external: true
