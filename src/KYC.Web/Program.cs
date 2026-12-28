@@ -356,6 +356,12 @@ if (args.Contains("--migrate-only", StringComparer.OrdinalIgnoreCase))
     await kycDb.Database.MigrateAsync();
     if (!useEntra)
     {
+        // As tabelas Identity já existem em bases antigas sem histórico registado;
+        // baselinar antes de MigrateAsync para não reaplicar AddIdentityAuth (42P07).
+        await AuthMigrationBaseline.EnsureIdentityBaselineAsync(
+            scope.ServiceProvider.GetRequiredService<AuthDbContext>(),
+            scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AuthMigrationBaseline"),
+            CancellationToken.None);
         await scope.ServiceProvider.GetRequiredService<AuthDbContext>().Database.MigrateAsync();
         await SeedIdentityAsync(app.Services, app.Configuration);
     }
