@@ -244,7 +244,7 @@ public class KycCasePipelineRunner(
         {
             log.LogWarning(
                 ex,
-                "Upsert do relatório no ContextMemory wiki falhou para o caso {CaseId}; o HTML do relatório foi gravado.",
+                "Upsert do relatório na wiki do harness falhou para o caso {CaseId}; o HTML do relatório foi gravado.",
                 caseId);
         }
 

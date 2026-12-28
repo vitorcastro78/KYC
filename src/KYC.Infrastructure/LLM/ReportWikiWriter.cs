@@ -1,85 +1,57 @@
-using System.Net;
-using System.Text.RegularExpressions;
 using KYC.Application.Interfaces;
-using KYC.Application.Models;
-using Microsoft.Extensions.Options;
+using Kortexio.CodeForge.Harness;
+using Microsoft.Extensions.Configuration;
 
 namespace KYC.Infrastructure.LLM;
 
-/// <summary>Upserts KYC case reports into ContextMemory Global Wiki.</summary>
-public sealed partial class ReportWikiWriter(
-    IContextMemoryWikiClient wiki,
-    IOptions<ContextMemoryOptions> options,
+/// <summary>
+/// Persiste relatórios KYC na memória de projecto do harness CodeForge
+/// (<c>.CodeForge/wiki/&lt;pageId&gt;.md</c>), substituindo o ContextMemory Global Wiki.
+/// </summary>
+public sealed class ReportWikiWriter(
+    IConfiguration configuration,
     ILogger<ReportWikiWriter> log) : IReportWikiWriter
 {
     public const string SourceId = "kyc:reports";
 
-    public static string DocumentIdForCase(Guid kycCaseId) =>
-        $"kyc:report:{kycCaseId:N}";
+    public static string DocumentIdForCase(Guid kycCaseId) => $"kyc:report:{kycCaseId:N}";
 
-    public async Task UpsertReportAsync(Guid kycCaseId, string markdownOrHtml, CancellationToken ct = default)
+    private string WorkspaceRoot =>
+        configuration["Memory:WorkspaceRoot"] ?? "Data";
+
+    public Task UpsertReportAsync(Guid kycCaseId, string markdownOrHtml, CancellationToken ct = default)
     {
-        if (!options.Value.IsConfigured)
-        {
-            log.LogDebug(
-                "ContextMemory not configured; skipping wiki upsert for case {CaseId}.",
-                kycCaseId);
-            return;
-        }
-
         if (string.IsNullOrWhiteSpace(markdownOrHtml))
-            return;
+            return Task.CompletedTask;
 
-        var content = ToWikiContent(markdownOrHtml);
-        var documentId = DocumentIdForCase(kycCaseId);
-
-        await wiki.IngestDocumentAsync(
-            documentId,
-            new WikiUpsertRequest
-            {
-                Title = $"KYC report {kycCaseId:N}",
-                Content = content,
-                SourceId = SourceId,
-                Metadata = new Dictionary<string, string>
-                {
-                    ["sourceType"] = "kyc-report",
-                    ["kycCaseId"] = kycCaseId.ToString("N")
-                }
-            },
-            ct).ConfigureAwait(false);
-
-        log.LogInformation(
-            "Upserted KYC report {CaseId} to ContextMemory wiki ({DocumentId}).",
-            kycCaseId,
-            documentId);
-    }
-
-    public async Task ClearReportAsync(Guid kycCaseId, CancellationToken ct = default)
-    {
-        if (!options.Value.IsConfigured)
-            return;
-
-        var documentId = DocumentIdForCase(kycCaseId);
+        var pageId = DocumentIdForCase(kycCaseId);
         try
         {
-            await wiki.DeleteDocumentAsync(documentId, ct).ConfigureAwait(false);
+            Memory.ProjectWikiWrite(WorkspaceRoot, pageId, $"KYC report {kycCaseId:N}", markdownOrHtml);
+            log.LogInformation("Upserted KYC report {CaseId} to harness wiki ({PageId}).", kycCaseId, pageId);
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        catch (Exception ex)
         {
-            // already gone
+            log.LogWarning(ex, "Falha ao gravar relatório {CaseId} na memória do harness.", kycCaseId);
         }
+
+        return Task.CompletedTask;
     }
 
-    private static string ToWikiContent(string narrative)
+    public Task ClearReportAsync(Guid kycCaseId, CancellationToken ct = default)
     {
-        var text = HtmlTagRegex().Replace(narrative, " ");
-        text = WebUtility.HtmlDecode(text);
-        return CollapseWhitespaceRegex().Replace(text, " ").Trim();
+        var pageId = DocumentIdForCase(kycCaseId);
+        try
+        {
+            var path = Path.Combine(Memory.ProjectWikiDir(WorkspaceRoot), pageId + ".md");
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning(ex, "Falha ao limpar relatório {CaseId} da memória do harness.", kycCaseId);
+        }
+
+        return Task.CompletedTask;
     }
-
-    [GeneratedRegex("<[^>]+>", RegexOptions.Compiled)]
-    private static partial Regex HtmlTagRegex();
-
-    [GeneratedRegex(@"\s+", RegexOptions.Compiled)]
-    private static partial Regex CollapseWhitespaceRegex();
 }

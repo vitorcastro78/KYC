@@ -189,7 +189,7 @@ public class KycLlmEngine(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "ContextMemory report enrich failed; using structured template only.");
+            logger.LogWarning(ex, "LLM report enrich failed; using structured template only.");
         }
 
         return KycReport.Create(context.CaseId, baselineHtml, templateModel);

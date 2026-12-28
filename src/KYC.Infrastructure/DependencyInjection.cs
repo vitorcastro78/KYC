@@ -63,15 +63,6 @@ public static class DependencyInjection
         services.AddSingleton<IKycReportComposer, KycStructuredReportComposer>();
         services.AddScoped<IReportWikiWriter, ReportWikiWriter>();
         services.AddScoped<ILlmModelCatalog, LlmModelCatalog>();
-        services.AddHttpClient<IContextMemoryWikiClient, ContextMemoryWikiClient>((sp, client) =>
-        {
-            var opts = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ContextMemoryOptions>>().Value;
-            var baseUrl = string.IsNullOrWhiteSpace(opts.BaseUrl)
-                ? "http://localhost:5100"
-                : opts.BaseUrl.TrimEnd('/');
-            client.BaseAddress = new Uri(baseUrl + "/");
-            client.Timeout = TimeSpan.FromMinutes(5);
-        });
         services.AddScoped<IKycCasePipelineRunner, KycCasePipelineRunner>();
         services.AddScoped<ICasePartyScreener, CasePartyScreener>();
         services.AddSingleton<IKycHtmlToPdfConverter, PuppeteerKycHtmlToPdfConverter>();
@@ -191,10 +182,8 @@ public static class DependencyInjection
             .AddPolicyHandler(GetRetryPolicy());
         openSanctionsBuilder.AddPolicyHandler(GetCircuitBreakerPolicy());
 
-        // O ContextMemory deixou de ser o gateway de LLM: a inferência corre no harness CodeForge
-        // (KycHarnessChat -> Llm.ChatComplete). Mantém-se o registo de options apenas para o cliente
-        // de wiki, que degrada graciosamente até ser substituído pela memória de sessão do harness.
-        services.Configure<ContextMemoryOptions>(configuration.GetSection(ContextMemoryOptions.SectionName));
+        // A inferência corre no harness CodeForge (KycHarnessChat -> LLM:BaseUrl). O ContextMemory foi
+        // removido; a memória de relatórios usa a wiki de projecto do harness (Memory.ProjectWikiWrite).
 
         var newsBase = configuration["NewsApi:BaseUrl"] ?? "https://newsapi.org/";
         var newsUserAgent = configuration["NewsApi:UserAgent"]
