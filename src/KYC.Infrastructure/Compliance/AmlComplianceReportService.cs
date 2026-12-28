@@ -77,7 +77,7 @@ public sealed class AmlComplianceReportService(
     internal static string BuildLlmModelsJson(ScoringEngineConfig? scoring) =>
         JsonSerializer.Serialize(new
         {
-            provider = "contextmemory",
+            provider = "codeforge-harness",
             model = scoring?.ModelName ?? "qwen3.5:9b",
             modelVersion = scoring?.ModelVersion ?? "latest",
             scoringVersion = scoring?.Version,

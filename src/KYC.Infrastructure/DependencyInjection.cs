@@ -48,6 +48,7 @@ public static class DependencyInjection
         {
             FallbackEnabled = configuration.GetValue("Agents:FallbackEnabled", true)
         });
+        services.AddScoped<IKycAgentReasoner, KycHarnessAgentReasoner>();
         services.AddScoped<IKycAnalyticsRepository, KycAnalyticsRepository>();
         services.AddScoped<IKycCaseScanProgressRepository, KycCaseScanProgressRepository>();
         services.AddScoped<IAuditReadRepository, AuditReadRepository>();

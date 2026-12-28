@@ -21,9 +21,10 @@ public static class DependencyInjection
         services.AddSingleton<PolicyComplianceValidator>();
         services.AddSingleton<SarEligibilityEvaluator>();
 
-        // Orquestração agentic: master determinístico + executor default (fase 2 liga handlers reais).
+        // Orquestração agentic: master determinístico + executor via harness CodeForge (.NET) para
+        // triagem/análise das tasks; degradando com escalamento humano quando o LLM está indisponível.
         services.AddScoped<AgentMaster>();
-        services.AddSingleton<IAgentTaskExecutor, UnconfiguredAgentTaskExecutor>();
+        services.AddScoped<IAgentTaskExecutor, KycHarnessAgentExecutor>();
         return services;
     }
 }
