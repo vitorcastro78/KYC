@@ -38,7 +38,9 @@ public sealed class KycWebApplicationFactory : WebApplicationFactory<Program>
                 ["ContextMemory:BaseUrl"] = "http://127.0.0.1:9",
                 ["ContextMemory:ApiKey"] = "test-cm-key",
                 ["ContextMemory:AppId"] = "kyc",
-                ["ContextMemory:UserId"] = "kyc-test"
+                ["ContextMemory:UserId"] = "kyc-test",
+                ["LLM:BaseUrl"] = "http://127.0.0.1:9",
+                ["LLM:Model"] = "test-model"
             });
         });
 

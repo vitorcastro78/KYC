@@ -20,12 +20,7 @@ public static class HealthCheckExtensions
         if (!string.IsNullOrWhiteSpace(cs))
             checks.AddDbContextCheck<KycDbContext>("postgres", failureStatus: HealthStatus.Unhealthy);
 
-        var cm = configuration.GetSection(ContextMemoryOptions.SectionName);
-        var cmBaseUrl = cm["BaseUrl"];
-        var cmApiKey = cm["ApiKey"];
-        if (string.IsNullOrWhiteSpace(cmBaseUrl) || string.IsNullOrWhiteSpace(cmApiKey))
-            throw new InvalidOperationException(
-                "ContextMemory:BaseUrl and ContextMemory:ApiKey are required for LLM health checks.");
+        // O health check do LLM usa o harness CodeForge (KycHarnessChat.IsReachableAsync), sem ContextMemory.
 
         checks.Add(new HealthCheckRegistration(
             "ofac-sls",
@@ -34,8 +29,8 @@ public static class HealthCheckExtensions
             ["external", "sanctions"]));
 
         checks.Add(new HealthCheckRegistration(
-            "contextmemory",
-            sp => new ContextMemoryLlmHealthCheck(cmBaseUrl, sp.GetRequiredService<IHttpClientFactory>()),
+            "llm",
+            sp => new LlmHealthCheck(sp.GetRequiredService<IConfiguration>()),
             HealthStatus.Degraded,
             ["llm", "external"]));
 

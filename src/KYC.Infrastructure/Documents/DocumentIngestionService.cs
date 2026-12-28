@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KYC.Application.Interfaces;
 using KYC.Domain.Entities;
 using KYC.Domain.Enums;
@@ -17,7 +18,6 @@ public sealed class DocumentIngestionService(
     IKycCaseRealtimeNotifier notifier,
     DocumentVisionExtractor visionExtractor,
     DocumentFieldExtractor fieldExtractor,
-    IHttpClientFactory httpClientFactory,
     IConfiguration configuration,
     ILogger<DocumentIngestionService> logger) : IDocumentIngestionService
 {
@@ -119,37 +119,17 @@ public sealed class DocumentIngestionService(
 
     private async Task<string?> CallLlmJsonAsync(string system, string user, CancellationToken ct)
     {
-        if (!await IsContextMemoryReachableAsync(ct))
+        if (!await KycHarnessChat.IsReachableAsync(configuration, ct))
             return null;
 
-        var model = LlmOptions.GetModel(configuration);
         var timeoutSeconds = Math.Clamp(configuration.GetValue("LLM:DocumentExtractionTimeoutSeconds", 120), 30, 600);
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
-
-        var payload = new
+        var messages = new JsonArray
         {
-            model,
-            stream = false,
-            temperature = 0.1,
-            max_tokens = 1024,
-            messages = new object[]
-            {
-                ContextMemoryChatClient.TextMessage("system", system),
-                ContextMemoryChatClient.TextMessage("user", user)
-            }
+            KycHarnessChat.TextMessage("system", system),
+            KycHarnessChat.TextMessage("user", user)
         };
 
-        var client = httpClientFactory.CreateClient("contextmemory");
-        using var response = await client.PostAsJsonAsync("v1/chat/completions", payload, cts.Token);
-        response.EnsureSuccessStatusCode();
-        var doc = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: cts.Token);
-        return ContextMemoryChatClient.ExtractAssistantContent(doc);
-    }
-
-    private async Task<bool> IsContextMemoryReachableAsync(CancellationToken ct)
-    {
-        var client = httpClientFactory.CreateClient("contextmemory-health");
-        return await ContextMemoryChatClient.IsReachableAsync(client, ct);
+        var content = await KycHarnessChat.ChatAsync(configuration, messages, timeoutSeconds, ct);
+        return string.IsNullOrWhiteSpace(content) ? null : content;
     }
 }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KYC.Application.Common;
 using KYC.Application.Interfaces;
 using KYC.Application.Models;
@@ -14,7 +15,6 @@ using Microsoft.Extensions.Logging;
 namespace KYC.Infrastructure.LLM;
 
 public class KycLlmEngine(
-    IHttpClientFactory httpClientFactory,
     IConfiguration configuration,
     IKycReportComposer reportComposer,
     ILogger<KycLlmEngine> logger) : IKycLlmEngine
@@ -28,6 +28,12 @@ public class KycLlmEngine(
     private bool UseLlmForScoring =>
         configuration.GetValue("LLM:UseLlmForScoring", true);
 
+    private int ScoringTimeoutSeconds =>
+        Math.Clamp(configuration.GetValue("LLM:ScoringTimeoutSeconds", 45), 5, 600);
+
+    private int RequestTimeoutSeconds =>
+        Math.Clamp(configuration.GetValue("LLM:RequestTimeoutSeconds", 300), 5, 3600);
+
     public async Task<RiskScore> ComputeRiskScoreAsync(KycScanContext context, CancellationToken ct = default)
     {
         if (!UseLlmForScoring)
@@ -36,9 +42,9 @@ public class KycLlmEngine(
             return ComputeHeuristicRiskScore(context);
         }
 
-        if (!await IsContextMemoryReachableAsync(ct).ConfigureAwait(false))
+        if (!await IsLlmReachableAsync(ct).ConfigureAwait(false))
         {
-            logger.LogWarning("ContextMemory indisponível; score heurístico.");
+            logger.LogWarning("LLM (harness) indisponível; score heurístico.");
             return ComputeHeuristicRiskScore(context);
         }
 
@@ -47,24 +53,22 @@ public class KycLlmEngine(
         var promptHash = Sha256(system + user);
         logger.LogInformation("LLM scoring hash={Hash} model={Model}", promptHash, LlmOptions.GetModel(configuration));
 
-        var client = httpClientFactory.CreateClient("contextmemory-scoring");
-        var model = LlmOptions.GetModel(configuration);
-        var messages = new object[]
+        var messages = new JsonArray
         {
-            ContextMemoryChatClient.TextMessage("system", system),
-            ContextMemoryChatClient.TextMessage("user", user)
+            KycHarnessChat.TextMessage("system", system),
+            KycHarnessChat.TextMessage("user", user)
         };
 
         try
         {
-            var content = await ContextMemoryChatClient
-                .ChatAsync(client, model, messages, temperature: 0.1f, maxTokens: 256, ct)
+            var content = await KycHarnessChat
+                .ChatAsync(configuration, messages, ScoringTimeoutSeconds, ct)
                 .ConfigureAwait(false);
             return ParseRiskScore(content);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "ContextMemory scoring failed; using heuristic score.");
+            logger.LogWarning(ex, "LLM scoring failed; using heuristic score.");
             return ComputeHeuristicRiskScore(context);
         }
     }
@@ -117,11 +121,8 @@ public class KycLlmEngine(
         };
     }
 
-    private async Task<bool> IsContextMemoryReachableAsync(CancellationToken ct)
-    {
-        var client = httpClientFactory.CreateClient("contextmemory-health");
-        return await ContextMemoryChatClient.IsReachableAsync(client, ct).ConfigureAwait(false);
-    }
+    private Task<bool> IsLlmReachableAsync(CancellationToken ct) =>
+        KycHarnessChat.IsReachableAsync(configuration, ct);
 
     private static RiskScore ParseRiskScore(string content)
     {
@@ -178,7 +179,7 @@ public class KycLlmEngine(
 
         try
         {
-            var enriched = await CallContextMemoryHtmlAsync(system, user, ct);
+            var enriched = await CallHarnessHtmlAsync(system, user, ct);
             if (IsUsefulLlmSection(enriched))
             {
                 var section = LlmChatOutputSanitizer.ExtractReportHtmlFragment(enriched);
@@ -222,16 +223,14 @@ public class KycLlmEngine(
         return baselineHtml.Replace("</main>", trimmed + "\n</main>", StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task<string> CallContextMemoryHtmlAsync(string system, string user, CancellationToken ct)
+    private async Task<string> CallHarnessHtmlAsync(string system, string user, CancellationToken ct)
     {
-        var client = httpClientFactory.CreateClient("contextmemory");
-        var model = LlmOptions.GetModel(configuration);
-        var messages = new object[]
+        var messages = new JsonArray
         {
-            ContextMemoryChatClient.TextMessage("system", system),
-            ContextMemoryChatClient.TextMessage("user", user)
+            KycHarnessChat.TextMessage("system", system),
+            KycHarnessChat.TextMessage("user", user)
         };
-        var raw = await ContextMemoryChatClient.ChatAsync(client, model, messages, ct: ct).ConfigureAwait(false);
+        var raw = await KycHarnessChat.ChatAsync(configuration, messages, RequestTimeoutSeconds, ct).ConfigureAwait(false);
         return LlmChatOutputSanitizer.StripChatArtifacts(raw);
     }
 
@@ -259,5 +258,5 @@ public class KycLlmEngine(
     }
 
     public Task<bool> IsLlmHealthyAsync(CancellationToken ct = default) =>
-        IsContextMemoryReachableAsync(ct);
+        IsLlmReachableAsync(ct);
 }

@@ -191,36 +191,10 @@ public static class DependencyInjection
             .AddPolicyHandler(GetRetryPolicy());
         openSanctionsBuilder.AddPolicyHandler(GetCircuitBreakerPolicy());
 
-        var cmOptions = configuration.GetSection(ContextMemoryOptions.SectionName).Get<ContextMemoryOptions>()
-            ?? new ContextMemoryOptions();
+        // O ContextMemory deixou de ser o gateway de LLM: a inferência corre no harness CodeForge
+        // (KycHarnessChat -> Llm.ChatComplete). Mantém-se o registo de options apenas para o cliente
+        // de wiki, que degrada graciosamente até ser substituído pela memória de sessão do harness.
         services.Configure<ContextMemoryOptions>(configuration.GetSection(ContextMemoryOptions.SectionName));
-        services.AddTransient<ContextMemoryAuthHandler>();
-
-        if (!cmOptions.IsConfigured)
-            throw new InvalidOperationException(
-                "ContextMemory:BaseUrl and ContextMemory:ApiKey are required (LLM traffic goes through the gateway).");
-
-        var llmBase = cmOptions.BaseUrl.TrimEnd('/');
-        var llmTimeoutSeconds = Math.Clamp(configuration.GetValue("LLM:RequestTimeoutSeconds", 300), 30, 3600);
-        var scoringTimeoutSeconds = Math.Clamp(configuration.GetValue("LLM:ScoringTimeoutSeconds", 45), 5, 300);
-
-        void ConfigureLlmClient(HttpClient c, int timeoutSeconds)
-        {
-            c.BaseAddress = new Uri(llmBase.TrimEnd('/') + "/");
-            c.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
-        }
-
-        var chatBuilder = services.AddHttpClient("contextmemory", c => ConfigureLlmClient(c, llmTimeoutSeconds))
-            .AddPolicyHandler(GetRetryPolicy());
-        var scoringBuilder = services.AddHttpClient("contextmemory-scoring", c => ConfigureLlmClient(c, scoringTimeoutSeconds));
-        var healthBuilder = services.AddHttpClient("contextmemory-health", c =>
-        {
-            ConfigureLlmClient(c, 5);
-        });
-
-        chatBuilder.AddHttpMessageHandler<ContextMemoryAuthHandler>();
-        scoringBuilder.AddHttpMessageHandler<ContextMemoryAuthHandler>();
-        healthBuilder.AddHttpMessageHandler<ContextMemoryAuthHandler>();
 
         var newsBase = configuration["NewsApi:BaseUrl"] ?? "https://newsapi.org/";
         var newsUserAgent = configuration["NewsApi:UserAgent"]
