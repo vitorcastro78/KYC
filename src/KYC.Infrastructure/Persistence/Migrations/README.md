@@ -2,7 +2,7 @@
 
 Baseline: `InitialCreate` (squashed 2026-08-10) + `AddAuditImmutabilityTrigger`.
 
-Report knowledge lives in ContextMemory Global Wiki — there is no local `pgvector` / `report_embeddings` table.
+Report knowledge lives in the CodeForge harness project wiki — there is no local `pgvector` / `report_embeddings` table.
 
 **Apply migrations explicitly** (not on app startup):
 

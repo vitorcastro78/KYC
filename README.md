@@ -7,9 +7,9 @@
 [![PyPI](https://img.shields.io/pypi/v/kyc-ai-platform?logo=pypi)](https://pypi.org/project/kyc-ai-platform/)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL%203.0-blue.svg)](LICENSE)
 
-**Automate corporate KYC in Portugal — entity resolution, sanctions/PEP/adverse media, document ingestion, and risk scoring via ContextMemory.**
+**Automate corporate KYC in Portugal — entity resolution, sanctions/PEP/adverse media, document ingestion, and risk scoring via the CodeForge harness.**
 
-KYC AI Platform is an on-prem Know Your Customer stack for corporate credit: Blazor UI + workers, PostgreSQL, and ContextMemory for scoring and narrative reports. Designed with **BdP** compliance workflows in mind (analyst/supervisor review, audit trail, PAC gates).
+KYC AI Platform is an on-prem Know Your Customer stack for corporate credit: Blazor UI + workers, PostgreSQL, and the CodeForge harness for scoring and narrative reports. Designed with **BdP** compliance workflows in mind (analyst/supervisor review, audit trail, PAC gates).
 
 **Contents:** [Why](#why-it-exists) · [Quick start — Docker](#quick-start--self-host) · [dotnet run](#prerequisites-dotnet-run) · [Architecture](#architecture-in-30-seconds) · [Features](#features) · [Configuration](#configuration) · [Release](#release) · [Docs](#documentation) · [Tests](#tests) · [License](#licensing)
 
@@ -29,24 +29,20 @@ KYC AI Platform is an on-prem Know Your Customer stack for corporate credit: Bla
 
 ## Quick start — self-host
 
-Run the full stack yourself — **on-prem or fully local**. Scoring / narrative go through a [ContextMemory](https://github.com/Kortexio/ContextMemory) gateway (`CONTEXT_MEMORY_*` in `.env`).
+Run the full stack yourself — **on-prem or fully local**. Scoring / narrative go through the CodeForge harness (OpenAI-compatible endpoint; `LLM_BASE_URL` / `LLM_API_KEY` in `.env`).
 
 ### Fastest: Docker Compose (build from source)
 
-Requires [Docker](https://docs.docker.com/get-docker/) and a ContextMemory gateway (self-host the OSS project, or use the overlay below).
+Requires [Docker](https://docs.docker.com/get-docker/). LLM inference runs through the CodeForge harness — set `LLM_BASE_URL` / `LLM_API_KEY` in `.env` (default `https://server.kortexio.io/v1`).
 
 ```bash
 git clone https://github.com/vitorcastro78/KYC.git
 cd KYC
 
 cp .env.example .env
-# edit POSTGRES_PASSWORD, RABBITMQ_PASSWORD, KYC_ADMIN_PASSWORD, CONTEXT_MEMORY_*
+# edit POSTGRES_PASSWORD, RABBITMQ_PASSWORD, KYC_ADMIN_PASSWORD, LLM_API_KEY
 
-# Option A — ContextMemory already running on the host (:5100)
 docker compose up --build -d
-
-# Option B — bring up ContextMemory from GHCR with this repo
-docker compose -f docker-compose.yml -f docker-compose.contextmemory.yml up --build -d
 ```
 
 Or the helper scripts:
@@ -75,13 +71,13 @@ Then open **http://localhost:8080** — Health: **http://localhost:8080/health**
 | -------- | ------- | ------- |
 | `KYC_WEB_PORT` | `8080` | Host port for the Web UI |
 | `POSTGRES_HOST_PORT` | `5433` | Host port for Postgres |
-| `CONTEXT_MEMORY_BASE_URL` | `http://localhost:5100` | ContextMemory gateway (self-host) |
-| `CONTEXT_MEMORY_API_KEY` | _(see .env.example)_ | Gateway API key |
-| `DEFAULT_LLM_MODEL` | `qwen3.5:9b` | Model id for chat/scoring |
+| `LLM_BASE_URL` | `https://server.kortexio.io/v1` | CodeForge harness LLM endpoint (OpenAI-compatible) |
+| `LLM_API_KEY` | _(see .env.example)_ | LLM endpoint API key |
+| `DEFAULT_LLM_MODEL` | `qwen4-35b-a3b-gsq-rco-iq3_xxs` | Model id for chat/scoring |
 | `KYC_ADMIN_PASSWORD` | `ChangeMe@1234` | Seed admin password |
 | `OPENSANCTIONS_API_KEY` / `NEWSAPI_KEY` | _(empty)_ | Optional integrations |
 
-Self-host docs: [Kortexio/ContextMemory](https://github.com/Kortexio/ContextMemory) · overlay: [`docker-compose.contextmemory.yml`](docker-compose.contextmemory.yml).
+LLM endpoint: set `LLM_BASE_URL` / `LLM_API_KEY` in `.env` (CodeForge harness, OpenAI-compatible).
 
 Stop with `docker compose down`.
 
@@ -114,7 +110,7 @@ docker compose -f docker-compose.db.yml up -d
 
 - .NET 9 SDK
 - PostgreSQL 16+ (or `docker-compose.db.yml`)
-- [ContextMemory](https://github.com/Kortexio/ContextMemory) gateway (for scoring / narrative; see `docker-compose.contextmemory.yml`)
+- CodeForge harness LLM endpoint (for scoring / narrative; set `LLM_BASE_URL` / `LLM_API_KEY`)
 
 ### 1. Configure
 
@@ -159,7 +155,7 @@ src/
 
 Case flow: intake → PAC → entity resolution / UBO → parallel screening → risk score + narrative → human review → audit.
 
-Deploy layout matches the open-source style used in [Kortexio/ContextMemory](https://github.com/Kortexio/ContextMemory): `docker-compose.yml` (build), `docker-compose.ghcr.yml` (images), `.env.example`, `scripts/docker-run.*`.
+Deploy layout: `docker-compose.yml` (build), `docker-compose.ghcr.yml` (images), `.env.example`, `scripts/docker-run.*`.
 
 ---
 
@@ -169,7 +165,7 @@ Deploy layout matches the open-source style used in [Kortexio/ContextMemory](htt
 - Sanctions & lists: OFAC SDN, EU FSF, OpenSanctions
 - Adverse media (NewsAPI), ICIJ, optional CITIUS / AT debtors
 - Document upload + extraction (PDF/DOCX/images)
-- LLM scoring & narrative via **ContextMemory** gateway
+- LLM scoring & narrative via the **CodeForge harness**
 - Analyst / supervisor workflow and append-only audit
 - Data retention hooks (RGPD-oriented)
 
@@ -185,7 +181,7 @@ Deploy layout matches the open-source style used in [Kortexio/ContextMemory](htt
 
 ## Release
 
-Versioning and publish match [ContextMemory](https://github.com/Kortexio/ContextMemory): **release-please** on `main`, then on GitHub Release → **GHCR** images, **PyPI** / **npm** thin SDKs, Windows appliance assets, and optional **LinkedIn** / **dev.to** posts.
+Versioning and publish: **release-please** on `main`, then on GitHub Release → **GHCR** images, **PyPI** / **npm** thin SDKs, Windows appliance assets, and optional **LinkedIn** / **dev.to** posts.
 
 Details: [`docs/RELEASE.md`](docs/RELEASE.md).
 
@@ -249,7 +245,7 @@ GitHub topics (apply after `gh auth login`):
 pwsh ./scripts/set-github-topics.ps1
 ```
 
-Topics for this repo: `kyc`, `aml`, `know-your-customer`, `blazor`, `csharp`, `dotnet`, `postgresql`, `contextmemory`, `sanctions`, `pep`, `self-hosted`, `agpl`, `open-source`, `fintech`, `compliance`.
+Topics for this repo: `kyc`, `aml`, `know-your-customer`, `blazor`, `csharp`, `dotnet`, `postgresql`, `codeforge`, `sanctions`, `pep`, `self-hosted`, `agpl`, `open-source`, `fintech`, `compliance`.
 
 ## Support
 

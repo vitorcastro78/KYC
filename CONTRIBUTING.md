@@ -2,7 +2,7 @@
 
 ## Language
 
-- Prefer **clear English or Portuguese** in docs; keep public README sections scannable in English where possible (same approach as [ContextMemory](https://github.com/Kortexio/ContextMemory)).
+- Prefer **clear English or Portuguese** in docs; keep public README sections scannable in English where possible.
 - Do not commit secrets, `.env`, or local overrides.
 
 ## Development setup

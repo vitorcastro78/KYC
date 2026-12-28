@@ -1,6 +1,5 @@
-# KYC on network-local — expects shared Postgres (network-postgres) + ContextMemory gateway.
-# ContextMemory: self-host https://github.com/Kortexio/ContextMemory
-#   or: docker compose -f docker-compose.yml -f docker-compose.contextmemory.yml up --build
+# KYC on network-local — expects shared Postgres (network-postgres). LLM inference via CodeForge harness.
+# LLM endpoint (OpenAI-compatible): set LLM_BASE_URL / LLM_API_KEY in .env (default https://server.kortexio.io/v1).
 # Usage:  cp .env.example .env && docker compose up --build
 # Standalone Postgres for `dotnet run`: docker compose -f docker-compose.db.yml up -d
 
@@ -42,13 +41,11 @@ services:
       ConnectionStrings__KycDatabase: Host=${POSTGRES_HOST:-postgres};Port=${POSTGRES_PORT:-5432};Database=${POSTGRES_DB:-kyc};Username=${POSTGRES_USER:-kyc};Password=${POSTGRES_PASSWORD:-kyc_dev}
       KYC_RABBITMQ_CONNECTION: amqp://${RABBITMQ_USER:-kyc}:${RABBITMQ_PASSWORD:-CHANGE_ME}@kyc-rabbitmq:5672/
       Messaging__Provider: RabbitMq
-      LLM__Model: ${DEFAULT_LLM_MODEL:-qwen3.5:9b}
+      LLM__BaseUrl: ${LLM_BASE_URL:-https://server.kortexio.io/v1}
+      LLM__ApiKey: ${LLM_API_KEY:-}
+      LLM__Model: ${DEFAULT_LLM_MODEL:-qwen4-35b-a3b-gsq-rco-iq3_xxs}
       LLM__UseLlmForScoring: "true"
       LLM__EnrichReportsWithLlm: "true"
-      ContextMemory__BaseUrl: ${CONTEXT_MEMORY_BASE_URL:-http://localhost:5100}
-      ContextMemory__AppId: ${CONTEXT_MEMORY_APP_ID:-kyc}
-      ContextMemory__ApiKey: ${CONTEXT_MEMORY_API_KEY:-cm_kyc_local_key}
-      ContextMemory__UserId: ${CONTEXT_MEMORY_USER_ID:-kyc-jobs}
       Auth__AdminEmail: ${KYC_ADMIN_EMAIL:-admin@kyc.local}
       Auth__AdminPassword: ${KYC_ADMIN_PASSWORD:-ChangeMe@1234}
       OpenSanctions__ApiKey: ${OPENSANCTIONS_API_KEY:-}
@@ -79,13 +76,11 @@ services:
       ConnectionStrings__KycDatabase: Host=${POSTGRES_HOST:-postgres};Port=${POSTGRES_PORT:-5432};Database=${POSTGRES_DB:-kyc};Username=${POSTGRES_USER:-kyc};Password=${POSTGRES_PASSWORD:-kyc_dev}
       KYC_RABBITMQ_CONNECTION: amqp://${RABBITMQ_USER:-kyc}:${RABBITMQ_PASSWORD:-CHANGE_ME}@kyc-rabbitmq:5672/
       Messaging__Provider: RabbitMq
-      LLM__Model: ${DEFAULT_LLM_MODEL:-qwen3.5:9b}
+      LLM__BaseUrl: ${LLM_BASE_URL:-https://server.kortexio.io/v1}
+      LLM__ApiKey: ${LLM_API_KEY:-}
+      LLM__Model: ${DEFAULT_LLM_MODEL:-qwen4-35b-a3b-gsq-rco-iq3_xxs}
       LLM__UseLlmForScoring: "true"
       LLM__EnrichReportsWithLlm: "true"
-      ContextMemory__BaseUrl: ${CONTEXT_MEMORY_BASE_URL:-http://localhost:5100}
-      ContextMemory__AppId: ${CONTEXT_MEMORY_APP_ID:-kyc}
-      ContextMemory__ApiKey: ${CONTEXT_MEMORY_API_KEY:-cm_kyc_local_key}
-      ContextMemory__UserId: ${CONTEXT_MEMORY_USER_ID:-kyc-jobs}
       ExternalSources__OpenSanctions__ApiKey: ${OPENSANCTIONS_API_KEY:-}
       NewsApi__ApiKey: ${NEWSAPI_KEY:-}
     volumes:
