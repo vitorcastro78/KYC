@@ -2,30 +2,12 @@
 # - mantém a imagem pgvector: o schema declara a extensão `vector`
 #   (HasPostgresExtension "vector" nas migrações).
 # - reutiliza o volume `kyc_pgdata` já existente na VPS (external),
-#   preservando o banco criado manualmente antes do deploy automatizado.
-# - liga kyc-web/kyc-workers à rede do projeto `kortexio` para alcançar o
-#   gateway ContextMemory (alias `contextmemory-gateway:8080`), usado como
-#   backend LLM (CONTEXT_MEMORY_BASE_URL no .env).
+#   preservando a base de dados criada antes do deploy automatizado.
 services:
   kyc-postgres:
     image: pgvector/pgvector:pg17
-
-  kyc-web:
-    networks:
-      - kyc-net
-      - kortexio_cm
-
-  kyc-workers:
-    networks:
-      - kyc-net
-      - kortexio_cm
 
 volumes:
   kyc_pgdata:
     external: true
     name: kyc_pgdata
-
-networks:
-  kortexio_cm:
-    external: true
-    name: kortexio_kortexio

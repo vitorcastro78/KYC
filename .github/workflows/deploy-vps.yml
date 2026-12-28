@@ -1,8 +1,8 @@
 name: Deploy VPS
 
 # Deploya as imagens GHCR na VPS (Hostinger) via SSH.
-# A chave pública correspondente ao secret VPS_SSH_KEY deve estar
-# registada no painel da VPS (SSH keys) e o usuário usado é `kortexio`.
+# A chave pública correspondente ao secret VPS_SSH_KEY deve estar registada
+# na VPS (usuário `kortexio`, no grupo docker) e o usuário usado é `kortexio`.
 #
 # Secrets necessários no repositório:
 #   VPS_SSH_KEY  - chave privada (ed25519) cujo par público está na VPS
@@ -54,24 +54,12 @@ jobs:
       - name: Copy deploy files
         run: |
           ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "mkdir -p $APP_DIR/scripts"
-          for f in docker-compose.ghcr.yml docker-compose.vps.yml; do
-            if [ -f "$f" ]; then
-              scp -i ~/.ssh/deploy_key -P "$VPS_PORT" "$f" "$VPS_USER@$VPS_HOST:$APP_DIR/"
-            fi
-          done
-          for f in scripts/deploy-vps.sh scripts/vps-bootstrap.sh scripts/vps-align-db-password.sh; do
-            if [ -f "$f" ]; then
-              scp -i ~/.ssh/deploy_key -P "$VPS_PORT" "$f" "$VPS_USER@$VPS_HOST:$APP_DIR/scripts/"
-            fi
-          done
+          scp -i ~/.ssh/deploy_key -P "$VPS_PORT" docker-compose.ghcr.yml docker-compose.vps.yml "$VPS_USER@$VPS_HOST:$APP_DIR/"
+          scp -i ~/.ssh/deploy_key -P "$VPS_PORT" scripts/deploy-vps.sh "$VPS_USER@$VPS_HOST:$APP_DIR/scripts/"
 
       - name: Deploy (pull + up)
         run: |
           ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "cd $APP_DIR && bash scripts/deploy-vps.sh .env"
-
-      - name: Align DB password with .env
-        run: |
-          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "bash $APP_DIR/scripts/vps-align-db-password.sh"
 
       - name: Apply EF migrations
         run: |
