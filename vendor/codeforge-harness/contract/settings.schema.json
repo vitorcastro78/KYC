@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CodeForge AI settings",
+  "type": "object",
+  "required": ["servers"],
+  "properties": {
+    "servers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind", "baseUrl", "models", "enabled"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "type": "string" },
+          "baseUrl": { "type": "string" },
+          "models": { "type": "array", "items": { "type": "string" } },
+          "enabled": { "type": "boolean" },
+          "numCtx": { "type": "number" },
+          "forceJson": { "type": "boolean" },
+          "visionModels": { "type": "array", "items": { "type": "string" } },
+          "sampling": { "type": "object" }
+        }
+      }
+    },
+    "activeServerId": { "type": ["string", "null"] },
+    "activeModel": { "type": ["string", "null"] },
+    "mcpServers": { "type": "array" }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "file": "ai/state.db",
+  "userVersion": 9,
+  "pragmas": {
+    "journal_mode": "WAL",
+    "busy_timeout": 5000,
+    "foreign_keys": "ON"
+  },
+  "requiresFts5": true,
+  "tables": [
+    "sessions",
+    "messages",
+    "tool_traces",
+    "session_checkpoints",
+    "blobs",
+    "json_imports",
+    "file_checkpoints",
+    "sessions_fts",
+    "plan_links",
+    "ai_code_hashes",
+    "scored_commits",
+    "tool_protocol"
+  ]
+}

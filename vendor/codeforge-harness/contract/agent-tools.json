@@ -1,0 +1,2110 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "read",
+      "description": "Read a whole file (numbered lines). Omit startLine and limit: the file comes back in one call when it is at most 100000 characters. A larger file returns its size and no body — then call retrieve or search, or pass startLine and limit (≥80 lines) for one range. A 1-line or paging walk is ignored. Do not emit more than one read for the same path in one step. Do not read a path again after it was returned in full. Use before edit so old_string matches disk.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "startLine": {
+            "type": "number",
+            "description": "1-based start line (default 1)"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Line count for one range (minimum 80). Omit to read the whole file. A smaller limit is ignored. Use only after the tool says the file exceeds the character cap."
+          },
+          "offset": {
+            "type": "number",
+            "description": "Alias for startLine"
+          },
+          "endLine": {
+            "type": "number",
+            "description": "Optional inclusive end line (alternative to limit)"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "write",
+      "description": "Create a new file or replace an entire file body. Prefer a short body: for large new files write a minimal skeleton (<60 lines) then grow with edit. For small changes to an existing file use edit instead. After a short diagnosis, call write/edit to apply — do not stop at a bug list. Requires path and full content.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "description": "Complete file body."
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit",
+      "description": "Surgical replace in an existing file (old_string → new_string). Contract: (1) read that path this turn around the change, (2) copy a short unique old_string from the read output without line-number prefixes, (3) set new_string to the replacement. After diagnosing a fix, call edit in this turn. Do not invent old_string. If the tool returns already applied, do not retry the same edit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Workspace-relative path"
+          },
+          "old_string": {
+            "type": "string",
+            "description": "Exact text currently on disk, copied from a read this turn — omit numbered prefixes like \"  12|\""
+          },
+          "new_string": {
+            "type": "string",
+            "description": "Replacement text (must differ from old_string)"
+          },
+          "replace_all": {
+            "type": "boolean",
+            "description": "Replace every occurrence (default false)"
+          }
+        },
+        "required": [
+          "path",
+          "old_string",
+          "new_string"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "apply_patch",
+      "description": "Apply a *** Begin Patch *** … *** End Patch *** block (when exposed). Prefer for multi-hunk or multi-file updates; keep patches focused. Requires patch (or patchText); optional path if the body omits Update File.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Optional single-file path when the patch body omits *** Update File"
+          },
+          "patch": {
+            "type": "string",
+            "description": "Full patch text (*** Begin Patch … *** End Patch)"
+          },
+          "patchText": {
+            "type": "string",
+            "description": "Alias for patch"
+          }
+        },
+        "required": [
+          "patch"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "dotnet",
+      "description": ".NET CLI structured actions: new | sln_add | add_reference | add_package | build | test. Prefer this over raw shell for dotnet commands, and prefer new / sln_add / add_reference / add_package over hand-writing .csproj/.sln bodies. Requires action; other fields depend on action.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "new",
+              "sln_add",
+              "add_reference",
+              "add_package",
+              "build",
+              "test"
+            ]
+          },
+          "project": {
+            "type": "string",
+            "description": ".csproj / .sln / .slnx path"
+          },
+          "template": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "framework": {
+            "type": "string"
+          },
+          "solution": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "filter": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "set_verify_command",
+      "description": "Record how this workspace is verified: the shell commands that build and test it, run in order from the workspace root (saved to .CodeForge/oracle.json). Find them in the project first (README, CI config, build/manifest files, task runners). The harness runs them right away and returns the result. When the Oracle-after-writes guardrail is on, it reruns them after writes and before you finish. A command the shell cannot find is not recorded. Exit code 0 is green. If the project has no build or test at all, pass `none` with the reason instead of commands.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Shell commands run in order from the workspace root (e.g. build, then test)."
+          },
+          "none": {
+            "type": "string",
+            "description": "Instead of commands: why this project has no automated build or test."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list",
+      "description": "List one directory (non-recursive by default). path required. Set recursive true only for shallow trees; prefer a subfolder over the workspace root.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "recursive": {
+            "type": "boolean",
+            "description": "Optional shallow recursion (capped)."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search",
+      "description": "Regex/text search across workspace files. pattern required; optional path to scope. Follow-up after retrieve, for a symbol, import, or error string already in a tool result. At most a few searches per path per turn. Do not grow a pattern with extra | terms, and do not serial-grep a file that was already read.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_history",
+      "description": "Search earlier chats in this workspace. query required; optional limit. Returns the session, title, date, a snippet, and the transcript file. Use search on that file for a keyword before reading a small window. Do not read the whole transcript.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "retrieve",
+      "description": "Semantic/lexical top-k code snippets for a natural-language query. Prefer for “where is X?” and for locating code from a tool-error symptom before search/list. query required; optional k (default 6).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "k": {
+            "type": "number",
+            "description": "Max snippets (default 6)"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete",
+      "description": "Delete a file at path. Irreversible in the workspace — use only when the task requires removal.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "rename",
+      "description": "Rename or move a file (oldPath → newPath). Both paths required. Files only — to rename a symbol, edit each occurrence, then search the old name until no hits remain.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "oldPath": {
+            "type": "string"
+          },
+          "newPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "oldPath",
+          "newPath"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "open",
+      "description": "Reveal/open a file in the editor UI. Does not modify contents. path required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "shell",
+      "description": "Run a cmd.exe command in the workspace (&& chaining OK; no PowerShell/Unix pipes). Use for builds/tests/dev servers. Prefer web_search/web_fetch for HTTP and dedicated tools for file/git ops. Long jobs: background=true then await_shell. command required. description is a short sentence of what the command does; the chat card shows it. cmd.exe has no Unix tools or heredocs: use del (not rm), type (not cat), findstr (not grep/tail/head), %TEMP% (not /tmp); create files with write, not `cat > file << EOF`; PowerShell cmdlets (Set-Content, Out-File) do not run here.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "Command to run"
+          },
+          "description": {
+            "type": "string",
+            "description": "Short sentence of what this command does, shown on the chat card"
+          },
+          "background": {
+            "type": "boolean",
+            "description": "If true, start in background and return a job id"
+          },
+          "block_until_ms": {
+            "type": "number",
+            "description": "Optional max wait before treating as background (ms)"
+          }
+        },
+        "required": [
+          "command"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "await_shell",
+      "description": "Wait/poll a background shell job. id required (from shell background). Optional pattern regex on output; optional block_until_ms.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string",
+            "description": "Regex matched against stdout/stderr"
+          },
+          "block_until_ms": {
+            "type": "number",
+            "description": "Max wait ms (default 30000)"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "web_search",
+      "description": "Search the public web (no API key) when the repo and the context packet do not support the fact. query required; optional max_results.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "max_results": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "web_fetch",
+      "description": "Fetch an http(s) URL and return readable text. url required; optional max_chars. Localhost is allowed. file: and link-local metadata hosts are blocked.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "max_chars": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "todo_write",
+      "description": "Create or update a multi-step checklist for this session. todos array required (content; optional id/status). merge defaults true.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "todos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "pending | in_progress | completed | cancelled"
+                }
+              },
+              "required": [
+                "content"
+              ]
+            }
+          },
+          "merge": {
+            "type": "boolean",
+            "description": "Merge into existing todos (default true)"
+          }
+        },
+        "required": [
+          "todos"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "submit_and_exit",
+      "description": "Declare the Agent turn finished. summary required; verified true only when tool output shows the requirement is met (oracle green or recorded none, and the last local After-state has no console/page errors). Without this tool, an Agent turn with open work is not done.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": "Short summary of what was done"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "true only when tool output shows requirements are met (oracle green or recorded none, and the last local After-state has no console/page errors)"
+          }
+        },
+        "required": [
+          "summary",
+          "verified"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "git_add",
+      "description": "Stage files (git add). Optional paths array; omit to stage all relevant changes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "git_commit",
+      "description": "Create a git commit. message required. Prefer after git_add when staging is needed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "git_push",
+      "description": "Push the current branch (git push). Optional set_upstream, remote, branch.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "set_upstream": {
+            "type": "boolean"
+          },
+          "remote": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "gh_pr_create",
+      "description": "Create a GitHub pull request via gh. title and body required; optional base, draft.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "draft": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit_notebook",
+      "description": "Edit or insert a Jupyter .ipynb cell. path, cell_index, new_source required; optional cell_language, is_new_cell.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "cell_index": {
+            "type": "number"
+          },
+          "new_source": {
+            "type": "string"
+          },
+          "cell_language": {
+            "type": "string"
+          },
+          "is_new_cell": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "cell_index",
+          "new_source"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "generate_image",
+      "description": "Generate an image from a prompt (local SVG or images API). Saves under .CodeForge/artifacts/images/. prompt required; optional filename.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "canvas_write",
+      "description": "Write a canvas doc under .CodeForge/canvas/ (md or html) and open it beside the chat. Same id reopens and replaces that artifact. id, title, and content required; optional format (md|html).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "description": "md | html"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "content"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "voice_status",
+      "description": "Report whether voice input is available (status only; does not record audio).",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "diagnostics",
+      "description": "Language-server errors and warnings for a file or the workspace. Optional path. Use this as proof of compile/type health alongside the oracle, not a phrase in the final summary.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "symbols",
+      "description": "List document symbols (path) or search workspace symbols (query). Provide path and/or query.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "File path for document symbols"
+          },
+          "query": {
+            "type": "string",
+            "description": "Workspace symbol query"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "references",
+      "description": "Find references at a 1-based line (and character) in a file. path and line required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": "number"
+          },
+          "character": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "path",
+          "line"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "definition",
+      "description": "Go to definition at a 1-based line (and character) in a file. path and line required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": "number"
+          },
+          "character": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "path",
+          "line"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "git_status",
+      "description": "Show working-tree status (git status). No arguments.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "git_diff",
+      "description": "Show git diff. Optional path to scope to one file.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "git_log",
+      "description": "Show recent commits. Optional limit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "git_commit_msg",
+      "description": "Suggest a commit message from current changes. No required args.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "git_blame",
+      "description": "Git blame for a file. path required; optional start/end line.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "startLine": {
+            "type": "number"
+          },
+          "endLine": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "git_conflicts",
+      "description": "List merge conflict paths in the workspace. No arguments.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "wiki_read",
+      "description": "Read a project wiki doc by id, or list ids if omitted.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "wiki_write",
+      "description": "Create/update a project wiki document. id and content (or fields) as required by the schema.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "content"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "wiki_search",
+      "description": "Search project wiki documents. query required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "wiki_fact",
+      "description": "Add or supersede a project fact (key/value). key and value required; optional reason.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "wiki_facts",
+      "description": "List current project facts. No arguments.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_status",
+      "description": "Save a handoff checkpoint before wrapping up: objective, stoppedAt, next (required); optional blockers, files.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "objective": {
+            "type": "string",
+            "description": "What the current work is trying to do"
+          },
+          "stoppedAt": {
+            "type": "string",
+            "description": "Where the work stopped, in one or two sentences"
+          },
+          "next": {
+            "type": "string",
+            "description": "The next concrete step"
+          },
+          "blockers": {
+            "type": "string",
+            "description": "What is blocking progress, if anything"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paths touched or still relevant"
+          }
+        },
+        "required": [
+          "objective",
+          "stoppedAt",
+          "next"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "think",
+      "description": "Record a short reasoning step before a non-obvious next action. thought required. No side effects — does not read or change files.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "thought": {
+            "type": "string",
+            "description": "Reasoning about the next action. No side effects."
+          }
+        },
+        "required": [
+          "thought"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "browser_navigate",
+      "description": "Open a URL in the Playwright Chromium that ships with CodeForge. url required. Works in any workspace; do not install Playwright in the project. Result includes After page state — that state is the source of truth for click targets. Canvas pixels are in browser_screenshot. Do not ask the user to open the URL.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "browser_snapshot",
+      "description": "Text snapshot of the current page (URL, title, body text). Source of truth before deciding a click/type target. Prefer a fresh snapshot when the page may have changed. No arguments.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "browser_click",
+      "description": "Click a CSS selector. selector required. Result is not only “Clicked”: it includes whether the UI changed and the After page state. If UI UNCHANGED, do not repeat the same selector — fix the app or choose another action. Expected outcome = action + After state.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "selector"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "browser_type",
+      "description": "Type into a CSS selector. selector and text required. Result includes UI change verdict and After page state (same observe-after-act contract as browser_click).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "selector",
+          "text"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "browser_screenshot",
+      "description": "Viewport screenshot from CodeForge Playwright, including canvas, WebGL and 2D canvas pixels. Saved as an artifact. The image is attached on the next step when this model accepts images. The accessibility snapshot only names the canvas element and stays the same when the frame changes. That does not mean the capture failed and is not a reason to ask the user to open the URL. Also returns After text state (console and network issues included). For click targets prefer browser_snapshot.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "browser_hover",
+      "description": "Hover a CSS selector or @ref. selector required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "selector"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "browser_key",
+      "description": "Send a key to the Playwright page. key required: Enter, Space, Escape, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, or a character (w, a, s, d). Clicks the canvas first (focus and the user gesture). press holds the key for 400ms so a game loop that polls held keys can move. action: press (default) | down | up | hold. Optional times (max 30) and hold_ms (hold, default 200, max 3000). Do not ask the user to click the canvas. The text snapshot often stays the same. Call browser_screenshot to see the frame.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Enter, Space, Escape, ArrowUp, or a character such as w"
+          },
+          "action": {
+            "type": "string",
+            "description": "press | down | up | hold"
+          },
+          "times": {
+            "type": "number",
+            "description": "Repeat press. Max 30."
+          },
+          "hold_ms": {
+            "type": "number",
+            "description": "Hold duration when action is hold. Default 200, max 3000."
+          }
+        },
+        "required": [
+          "key"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "browser_mouse",
+      "description": "Mouse on the Playwright page in viewport pixels. action: click | move | down | up | drag | wheel. click, move, down and up need x and y. drag also needs to_x and to_y. wheel uses dx and dy (optional x, y). Optional button: left | right | middle. Use this when the game is a canvas with no HTML button. Then call browser_screenshot.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "click | move | down | up | drag | wheel"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "to_x": {
+            "type": "number"
+          },
+          "to_y": {
+            "type": "number"
+          },
+          "button": {
+            "type": "string",
+            "description": "left | right | middle"
+          },
+          "dx": {
+            "type": "number"
+          },
+          "dy": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action",
+          "x",
+          "y"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "browser_tabs",
+      "description": "Playwright tabs owned by CodeForge. action: list | new | switch | close. switch and close need id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "list | new | switch | close"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_screenshot",
+      "description": "Capture the Windows virtual screen (all monitors) to an artifact. Needs the turn grant. Not written to the wiki.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_click",
+      "description": "Click virtual-screen x,y on Windows. Optional button (left | right | middle, default left) and double (true for a double-click). Needs the turn grant. Refused while an approval dialog is open.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "button": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right",
+              "middle"
+            ]
+          },
+          "double": {
+            "type": "boolean",
+            "description": "Double-click"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_drag",
+      "description": "Press at x1,y1, move to x2,y2 and release (drag-and-drop, selections, sliders). Optional button (default left). Virtual-screen pixels. Needs the turn grant.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "x1": {
+            "type": "number"
+          },
+          "y1": {
+            "type": "number"
+          },
+          "x2": {
+            "type": "number"
+          },
+          "y2": {
+            "type": "number"
+          },
+          "button": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right",
+              "middle"
+            ]
+          }
+        },
+        "required": [
+          "x1",
+          "y1",
+          "x2",
+          "y2"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_hotkey",
+      "description": "Press a key chord such as ctrl+shift+esc, win+r, alt+tab, ctrl+s. keys required (names: ctrl, shift, alt, win, enter, esc, tab, space, f1-f24, arrows, letters, digits). Needs the turn grant.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "string",
+            "description": "Chord such as ctrl+shift+esc or win+r"
+          }
+        },
+        "required": [
+          "keys"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_find_image",
+      "description": "Find a template image on the Windows virtual screen (pixel match). path is a PNG/BMP/JPG of the element. Optional region x,y,width,height and min_score (0-1, default 0.9). Returns the box and a cx,cy click point, or \"No match\" when the best score is below min_score. Needs the turn grant.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "PNG, BMP or JPG of the element to find"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "min_score": {
+            "type": "number",
+            "description": "0-1, default 0.9. Below this the result is No match."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_ocr",
+      "description": "Read text on screen with Windows OCR. Optional region x,y,width,height (default: all monitors). Optional find: returns only lines containing that text with a cx,cy click point. Coordinates are virtual-screen pixels for computer_click. Needs the turn grant.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "find": {
+            "type": "string",
+            "description": "Return only lines containing this text, with click points"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_move",
+      "description": "Move the pointer to virtual-screen x,y. Needs the turn grant.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_type",
+      "description": "Type text into the focused OS window via SendKeys. text required. Needs the turn grant.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_key",
+      "description": "Press a SendKeys token: {ENTER}, {TAB}, ^c (Ctrl+C), %{F4} (Alt+F4), +{TAB} (Shift+Tab). key required. For the Windows key use computer_hotkey. Needs the turn grant.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "SendKeys token, e.g. {ENTER}"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "computer_scroll",
+      "description": "Scroll the mouse wheel. dy is notches (positive up). Needs the turn grant.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "dy": {
+            "type": "number",
+            "description": "Wheel notches. Positive is up."
+          }
+        },
+        "required": [
+          "dy"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "web_download",
+      "description": "Download an http(s) URL to a workspace file. url and path (workspace-relative) required; optional max_mb (default 200) and overwrite. Returns bytes and sha256 of the saved file.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Workspace-relative target file"
+          },
+          "max_mb": {
+            "type": "number"
+          },
+          "overwrite": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "url",
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "process",
+      "description": "Windows processes. action: list | kill | set_priority. list: optional name filter, sort (memory | cpu), limit. kill: pid, or name (all: true when several match); protected system processes and the CodeForge host are refused; the result lists what is still running. set_priority: pid and priority (Idle | BelowNormal | Normal | AboveNormal | High).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "kill",
+              "set_priority"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Process name (without .exe)"
+          },
+          "pid": {
+            "type": "number"
+          },
+          "all": {
+            "type": "boolean",
+            "description": "kill every process matching name"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "Idle",
+              "BelowNormal",
+              "Normal",
+              "AboveNormal",
+              "High"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "memory",
+              "cpu"
+            ]
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "system_monitor",
+      "description": "Live machine metrics and logs on Windows. action: snapshot | event_log. snapshot: CPU %, free memory, disks, uptime; optional samples (1-10) and interval_ms for a short series. event_log: log (default System; e.g. Application, Microsoft-Windows-PowerShell/Operational), optional level (critical | error | warning | information, or a list), since_minutes, provider, max.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "snapshot",
+              "event_log"
+            ]
+          },
+          "samples": {
+            "type": "number"
+          },
+          "interval_ms": {
+            "type": "number"
+          },
+          "log": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "description": "critical | error | warning | information (comma-separated for several)"
+          },
+          "since_minutes": {
+            "type": "number"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "max": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "clipboard",
+      "description": "Read or replace the clipboard text. action: read | write (text required for write). Each call asks the user, since the clipboard can hold secrets.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "notify_user",
+      "description": "Notify the user without waiting for a reply: a CodeForge notification, plus a Windows tray balloon when the IDE is not focused (tray true/false overrides). message required; optional title, level (info | warning | error).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "error"
+            ]
+          },
+          "tray": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ask_user",
+      "description": "Ask the user a question and wait for the answer (quick pick / input box). question required; optional options (string list), multiple (pick several), allow_free_text (default true). Returns the answer, or that the user dismissed it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "allow_free_text": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "question"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "registry",
+      "description": "Windows registry. action: read | list | write | create_key | delete_value | delete_key. path like HKCU\\Software\\MyApp (HKLM, HKCU, HKCR, HKU, HKCC). name is the value name (\"(default)\" for the default value). write: name, value, type (String | ExpandString | DWord | QWord | MultiString | Binary; default String); the key is created when missing and the value is read back. delete_key refuses hive roots and core Windows keys. HKLM writes need Administrator.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "read",
+              "list",
+              "write",
+              "create_key",
+              "delete_value",
+              "delete_key"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "e.g. HKCU\\Software\\MyApp"
+          },
+          "name": {
+            "type": "string",
+            "description": "Value name; \"(default)\" for the default value"
+          },
+          "value": {
+            "type": "string",
+            "description": "Value as text: number for DWord/QWord, newline-separated for MultiString, hex (\"01 ab\") for Binary"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "String",
+              "ExpandString",
+              "DWord",
+              "QWord",
+              "MultiString",
+              "Binary"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "service",
+      "description": "Windows services. action: list | status | start | stop | restart | set_startup. list: optional filter (name or display name), status (running | stopped), limit. Others need name (the service name, not the display name). start/stop/restart wait up to 30s for the final state; optional force stops dependents. set_startup: startup_type (Automatic | Manual | Disabled). Core Windows services cannot be stopped or disabled. Changes usually need Administrator.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "status",
+              "start",
+              "stop",
+              "restart",
+              "set_startup"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Service name (not display name)"
+          },
+          "filter": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "stopped"
+            ]
+          },
+          "startup_type": {
+            "type": "string",
+            "enum": [
+              "Automatic",
+              "Manual",
+              "Disabled"
+            ]
+          },
+          "force": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "scheduled_task",
+      "description": "Windows Task Scheduler. action: list | get | create | delete | run | enable | disable. path is the task folder (default \\). list: optional filter, include_microsoft. Others need name. create: command (program), optional arguments, working_directory, description, trigger (once | daily | weekly | logon | startup), at (\"HH:mm\" or \"YYYY-MM-DDTHH:mm\" for once/daily/weekly), days_of_week for weekly, run_level (limited | highest), replace (overwrite an existing task). Tasks under \\Microsoft\\ are read-only here.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "get",
+              "create",
+              "delete",
+              "run",
+              "enable",
+              "disable"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Task folder, default \\"
+          },
+          "filter": {
+            "type": "string"
+          },
+          "include_microsoft": {
+            "type": "boolean"
+          },
+          "command": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "string"
+          },
+          "working_directory": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "once",
+              "daily",
+              "weekly",
+              "logon",
+              "startup"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "description": "\"HH:mm\" or \"YYYY-MM-DDTHH:mm\""
+          },
+          "days_of_week": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "run_level": {
+            "type": "string",
+            "enum": [
+              "limited",
+              "highest"
+            ]
+          },
+          "replace": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "package",
+      "description": "Install software. manager: winget (default) | choco | msi. action: search | list | show | list_upgrades | install | uninstall | upgrade. winget: id is the exact id from search (e.g. Git.Git); optional version, scope (user | machine), source. Checked with winget list afterwards. choco: id is the Chocolatey id. Needs Chocolatey installed; otherwise the result is Not run. msi: list/search/show read installed products. install/upgrade need path (a .msi); uninstall needs id (product code {GUID}) or path. Optional properties (NAME=VALUE). msiexec runs quiet (/qn) and the product code is checked in the uninstall registry afterwards.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "search",
+              "list",
+              "show",
+              "list_upgrades",
+              "install",
+              "uninstall",
+              "upgrade"
+            ]
+          },
+          "manager": {
+            "type": "string",
+            "enum": [
+              "winget",
+              "choco",
+              "msi"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "winget id (Git.Git), Chocolatey id, or MSI product code {GUID}"
+          },
+          "query": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "msi: path to the .msi file"
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "msi public properties, each NAME=VALUE"
+          },
+          "version": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "user",
+              "machine"
+            ]
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "windows_account",
+      "description": "Local Windows users and groups. action: list_users | list_groups | group_members | create_user | delete_user | enable_user | disable_user | add_to_group | remove_from_group. user and group are names. create_user makes an account with no password (optional full_name, description); the user sets the password. The signed-in user and the built-in Administrator are protected. Changes need Administrator.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list_users",
+              "list_groups",
+              "group_members",
+              "create_user",
+              "delete_user",
+              "enable_user",
+              "disable_user",
+              "add_to_group",
+              "remove_from_group"
+            ]
+          },
+          "user": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "run_elevated",
+      "description": "Run one cmd.exe command line as Administrator. The user must accept the Windows UAC prompt; a declined prompt returns \"Not run: denied by user\". command required (single line, && chaining OK; it runs from a .cmd file, so write %% for for-loop variables); optional cwd (default workspace), timeout_ms (default 300000). Returns the exit code and combined output.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "timeout_ms": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "command"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delegate_task",
+      "description": "Run a focused subagent and return its report only. The files it read stay in the sub-run. mode: explore (read-only, for a broad search across the repo), general (full tools), plan, bugbot (read-only bug review of the diff), security-review (read-only security review of the diff), or the name of a custom agent in .CodeForge/agents or ~/.CodeForge/agents. thoroughness on explore: quick, medium, or very thorough (default medium). task required; optional context. A focused lookup uses retrieve, then one read of each hit, not this tool.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "description": "explore | general | plan | bugbot | security-review | custom agent name (default general)"
+          },
+          "thoroughness": {
+            "type": "string",
+            "description": "explore only: quick | medium | very thorough (default medium)"
+          }
+        },
+        "required": [
+          "task"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "mcp_call",
+      "description": "Call an MCP tool by its full name server__tool. tool is required. arguments is optional. A bare tool name is rejected when two connected servers expose it. Do not read mcp.json and do not spawn node or npx to reach an MCP server.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "tool"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_goal",
+      "description": "Persist the session goal until it is done. text required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_goal",
+      "description": "Update the session goal. action: done | replace. text required when action is replace.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "done | replace"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "rename_chat",
+      "description": "Rename the current chat session. title required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "skill",
+      "description": "Load a playbook/skill by id or title when you need domain conventions or a workflow. name required. Catalog is injected at runtime.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Skill id or title from the catalog"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  }
+]

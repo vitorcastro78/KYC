@@ -38,6 +38,7 @@
   <ItemGroup>
     <ProjectReference Include="..\KYC.Application\KYC.Application.csproj" />
     <ProjectReference Include="..\KYC.Domain\KYC.Domain.csproj" />
+    <ProjectReference Include="..\..\vendor\codeforge-harness\src\dotnet\Kortexio.CodeForge.Harness.csproj" />
   </ItemGroup>
 
 </Project>

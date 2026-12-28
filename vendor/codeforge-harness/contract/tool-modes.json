@@ -1,0 +1,5 @@
+{
+  "ask": ["list", "read", "search", "search_history", "retrieve", "diagnostics", "symbols", "references", "definition", "git_status", "git_diff", "git_log", "git_blame", "open", "wiki_read", "wiki_search", "wiki_facts", "web_search", "web_fetch", "skill", "update_status", "todo_write", "create_goal", "update_goal", "rename_chat"],
+  "explore": ["read", "list", "search", "search_history", "retrieve", "diagnostics", "symbols", "references", "definition", "open", "skill", "update_status", "git_status", "git_diff", "git_log", "web_search", "web_fetch", "create_goal", "update_goal", "rename_chat"],
+  "plan": ["list", "read", "search", "search_history", "retrieve", "diagnostics", "symbols", "references", "definition", "git_status", "git_diff", "git_log", "git_blame", "open", "wiki_read", "wiki_search", "wiki_write", "wiki_fact", "wiki_facts", "update_status", "skill", "web_search", "web_fetch", "todo_write", "create_goal", "update_goal", "rename_chat", "write", "edit", "apply_patch"]
+}

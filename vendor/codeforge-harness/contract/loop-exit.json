@@ -1,0 +1,5 @@
+{
+  "loopExit": ["done", "stuck", "budget", "length", "cancelled", "error"],
+  "notRunPrefix": "NotRun:",
+  "modes": ["agent", "ask", "explore", "plan"]
+}
