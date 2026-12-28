@@ -61,6 +61,10 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "cd $APP_DIR && bash scripts/deploy-vps.sh .env"
 
+      - name: Restart edge (re-resolve kyc-web DNS)
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "docker restart kortexio-kyc-edge || true"
+
       - name: Apply EF migrations
         run: |
           ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "cd $APP_DIR && docker compose --env-file .env -f docker-compose.ghcr.yml -f docker-compose.vps.yml run --rm --no-deps kyc-web --migrate-only"
