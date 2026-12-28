@@ -5,6 +5,9 @@ FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
 COPY KYC.sln ./
 COPY src ./src
+# A solution referencia o harness CodeForge vendorizado (KYC.Infrastructure ->
+# vendor/codeforge-harness); sem este COPY o `dotnet restore` falha com MSB3202.
+COPY vendor ./vendor
 RUN dotnet restore src/KYC.Workers/KYC.Workers.csproj
 RUN dotnet publish src/KYC.Workers/KYC.Workers.csproj -c Release -o /app/publish --no-restore
 

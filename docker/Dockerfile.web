@@ -9,6 +9,9 @@ COPY KYC.sln ./
 COPY src ./src
 COPY tests ./tests
 COPY docs ./docs
+# A solution referencia o harness CodeForge vendorizado (KYC.Infrastructure ->
+# vendor/codeforge-harness); sem este COPY o `dotnet restore` falha com MSB3202.
+COPY vendor ./vendor
 RUN dotnet restore KYC.sln
 RUN dotnet publish src/KYC.Web/KYC.Web.csproj -c Release -o /app/publish --no-restore
 
