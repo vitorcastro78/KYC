@@ -14,5 +14,10 @@ RUN dotnet publish src/KYC.Web/KYC.Web.csproj -c Release -o /app/publish --no-re
 
 FROM base AS final
 WORKDIR /app
+# curl is required by the container healthcheck defined in the compose files;
+# the aspnet base image does not ship it.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "KYC.Web.dll"]
