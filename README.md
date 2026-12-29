@@ -75,6 +75,7 @@ Then open **http://localhost:8080** — Health: **http://localhost:8080/health**
 | `LLM_API_KEY` | _(see .env.example)_ | LLM endpoint API key |
 | `DEFAULT_LLM_MODEL` | `qwen4-35b-a3b-gsq-rco-iq3_xxs` | Model id for chat/scoring |
 | `KYC_ADMIN_PASSWORD` | `ChangeMe@1234` | Seed admin password |
+| `AGENTS_ENABLED` | `true` | Agentic case processing (`Agents:Enabled`); `false` falls back to the traditional deterministic pipeline |
 | `OPENSANCTIONS_API_KEY` / `NEWSAPI_KEY` | _(empty)_ | Optional integrations |
 
 LLM endpoint: set `LLM_BASE_URL` / `LLM_API_KEY` in `.env` (CodeForge harness, OpenAI-compatible).

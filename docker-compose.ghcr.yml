@@ -62,6 +62,7 @@ services:
       ConnectionStrings__KycDatabase: Host=kyc-postgres;Port=5432;Database=${POSTGRES_DB:-kyc_dev};Username=${POSTGRES_USER:-kyc};Password=${POSTGRES_PASSWORD:-CHANGE_ME}
       KYC_RABBITMQ_CONNECTION: amqp://${RABBITMQ_USER:-kyc}:${RABBITMQ_PASSWORD:-CHANGE_ME}@kyc-rabbitmq:5672/
       Messaging__Provider: RabbitMq
+      Agents__Enabled: ${AGENTS_ENABLED:-true}
       LLM__BaseUrl: ${LLM_BASE_URL:-https://server.kortexio.io/v1}
       LLM__ApiKey: ${LLM_API_KEY:-}
       LLM__Model: ${DEFAULT_LLM_MODEL:-qwen4-35b-a3b-gsq-rco-iq3_xxs}
@@ -101,6 +102,7 @@ services:
       ConnectionStrings__KycDatabase: Host=kyc-postgres;Port=5432;Database=${POSTGRES_DB:-kyc_dev};Username=${POSTGRES_USER:-kyc};Password=${POSTGRES_PASSWORD:-CHANGE_ME}
       KYC_RABBITMQ_CONNECTION: amqp://${RABBITMQ_USER:-kyc}:${RABBITMQ_PASSWORD:-CHANGE_ME}@kyc-rabbitmq:5672/
       Messaging__Provider: RabbitMq
+      Agents__Enabled: ${AGENTS_ENABLED:-true}
       LLM__BaseUrl: ${LLM_BASE_URL:-https://server.kortexio.io/v1}
       LLM__ApiKey: ${LLM_API_KEY:-}
       LLM__Model: ${DEFAULT_LLM_MODEL:-qwen4-35b-a3b-gsq-rco-iq3_xxs}
