@@ -21,7 +21,12 @@ $publishBase = @(
     "-c", "Release",
     "-r", "win-x64",
     "--self-contained", "true",
-    "-p:PublishSingleFile=$($SingleFile.IsPresent)"
+    "-p:PublishSingleFile=$($SingleFile.IsPresent)",
+    # NETSDK1152: o harness vendido (net8.0 Exe) gera saídas neutras e win-x64 com o
+    # mesmo caminho relativo no publish (apphost/deps/runtimeconfig). São ficheiros
+    # inertes para o Web/Workers (que resolvem pelas suas próprias deps); ignorar o
+    # erro de duplicados permite o publish self-contained. Ver Build-AppliancePackage.
+    "-p:ErrorOnDuplicatePublishOutputFiles=false"
 )
 
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
