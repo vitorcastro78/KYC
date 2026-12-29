@@ -48,20 +48,43 @@ public sealed class RabbitMqKycCaseConsumerHostedService(
                         return;
 
                     await using var scope = scopeFactory.CreateAsyncScope();
+                    var isRescreen = string.Equals(msg.Kind, "rescreen", StringComparison.OrdinalIgnoreCase);
                     if (configuration.GetValue("Agents:Enabled", false))
                     {
-                        // Orquestração agentic: master cria/coordena o AgentRun; o pipeline tradicional fica como rollback.
-                        var master = scope.ServiceProvider.GetRequiredService<AgentMaster>();
-                        var trigger = string.Equals(msg.Kind, "rescreen", StringComparison.OrdinalIgnoreCase)
-                            ? AgentRunTrigger.Rescreen
-                            : AgentRunTrigger.CaseStarted;
-                        var run = await master.CreateRunAsync(msg.CaseId, trigger, stoppingToken);
-                        await master.ExecuteRunAsync(run.Id, stoppingToken);
+                        // 1) Pipeline determinístico: produz os artefactos de compliance (sinais,
+                        //    score, relatório, progresso) e conclui o caso — a UI navega para o
+                        //    caso quando o relatório existe (kyc_reports) e a barra usa o progresso.
+                        // 2) Orquestração agentic: análise por task via harness + garantia de
+                        //    revisão humana (AM-05). Corre depois do pipeline porque o run do
+                        //    agente encaminha o caso (UnderReview) e as transições de conclusão
+                        //    do pipeline exigem InProgress. Falha da orquestração não fica o caso
+                        //    preso: os artefactos já foram finalizados (pipeline = rollback).
+                        var runner = scope.ServiceProvider.GetRequiredService<IKycCasePipelineRunner>();
+                        if (isRescreen)
+                            await runner.RunRescreenAsync(msg.CaseId, msg.ActorId ?? "System", stoppingToken);
+                        else
+                            await runner.RunCaseStartedAsync(msg.CaseId, stoppingToken);
+
+                        try
+                        {
+                            var master = scope.ServiceProvider.GetRequiredService<AgentMaster>();
+                            var trigger = isRescreen
+                                ? AgentRunTrigger.Rescreen
+                                : AgentRunTrigger.CaseStarted;
+                            var run = await master.CreateRunAsync(msg.CaseId, trigger, stoppingToken);
+                            await master.ExecuteRunAsync(run.Id, stoppingToken);
+                        }
+                        catch (Exception ex)
+                        {
+                            log.LogError(ex,
+                                "Orquestração agentic falhou para o caso {CaseId}; triagem finalizada pelo pipeline determinístico.",
+                                msg.CaseId);
+                        }
                     }
                     else
                     {
                         var runner = scope.ServiceProvider.GetRequiredService<IKycCasePipelineRunner>();
-                        if (string.Equals(msg.Kind, "rescreen", StringComparison.OrdinalIgnoreCase))
+                        if (isRescreen)
                             await runner.RunRescreenAsync(msg.CaseId, msg.ActorId ?? "System", stoppingToken);
                         else
                             await runner.RunCaseStartedAsync(msg.CaseId, stoppingToken);
