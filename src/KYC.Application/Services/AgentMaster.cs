@@ -57,7 +57,7 @@ public class AgentMaster(
         await AppendAuditAsync(caseId, "AgentRunStarted",
             $"Run {run.Id} criado (trigger {trigger}) com {run.Tasks.Count} tasks.", ct);
         log.LogInformation("AgentRun {RunId} criado para o caso {CaseId} com {Count} tasks.",
-            run.Id, run.Tasks.Count);
+            run.Id, caseId, run.Tasks.Count);
         return run;
     }
 
