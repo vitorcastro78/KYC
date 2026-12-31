@@ -21,9 +21,18 @@ public static class DependencyInjection
         services.AddSingleton<PolicyComplianceValidator>();
         services.AddSingleton<SarEligibilityEvaluator>();
 
-        // Orquestração agentic: master determinístico + executor via harness CodeForge (.NET) para
-        // triagem/análise das tasks; degradando com escalamento humano quando o LLM está indisponível.
+        // Orquestração agentic (fase 2): handlers especializados por AgentType fazem o trabalho real
+        // via serviços de domínio (triagem, entity resolution, documentos, identidade, risco, relatório);
+        // o executor dispatcha por task e persiste os artefactos de forma idempotente.
         services.AddScoped<AgentMaster>();
+        services.AddScoped<IAgentTaskHandler, IntakeAgentHandler>();
+        services.AddScoped<IAgentTaskHandler, EntityResolutionAgentHandler>();
+        services.AddScoped<IAgentTaskHandler, ScreeningAgentHandler>();
+        services.AddScoped<IAgentTaskHandler, DocumentsAgentHandler>();
+        services.AddScoped<IAgentTaskHandler, IdentityAgentHandler>();
+        services.AddScoped<IAgentTaskHandler, RiskComplianceAgentHandler>();
+        services.AddScoped<IAgentTaskHandler, ReportAgentHandler>();
+        services.AddScoped<IAgentTaskHandler, HumanReviewAgentHandler>();
         services.AddScoped<IAgentTaskExecutor, KycHarnessAgentExecutor>();
         return services;
     }

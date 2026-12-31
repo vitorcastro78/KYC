@@ -10,8 +10,10 @@ namespace KYC.Infrastructure.Messaging;
 
 /// <summary>
 /// Processa casos iniciados enfileirados em memória (desenvolvimento / single-node).
-/// Com <c>Agents:Enabled</c> ativa encaminha para o <see cref="AgentMaster"/> (orquestração agentic);
-/// caso contrário usa o pipeline tradicional (<see cref="IKycCasePipelineRunner"/>) como rollback.
+/// O pipeline determinístico (<see cref="IKycCasePipelineRunner"/>) corre sempre — produz os
+/// artefactos base e reporta progresso; com <c>Agents:Enabled</c> a orquestração agentic
+/// (<see cref="AgentMaster"/>) corre depois e os handlers especializados são idempotentes
+/// (não duplicam artefactos). O flag ON não salta o pipeline.
 /// </summary>
 public sealed class CaseStartedPipelineHostedService(
     InMemoryCaseStartedQueue queue,
@@ -41,6 +43,16 @@ public sealed class CaseStartedPipelineHostedService(
             try
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
+
+                // Pipeline determinístico primeiro (artefactos base + progresso/notificações);
+                // com Agents:Enabled a orquestração agentic corre depois — os handlers são
+                // idempotentes e não duplicam artefactos.
+                var runner = scope.ServiceProvider.GetRequiredService<IKycCasePipelineRunner>();
+                if (work.Kind == CasePipelineKind.Rescreen)
+                    await runner.RunRescreenAsync(work.CaseId, work.ActorId, stoppingToken).ConfigureAwait(false);
+                else
+                    await runner.RunCaseStartedAsync(work.CaseId, stoppingToken).ConfigureAwait(false);
+
                 if (configuration.GetValue("Agents:Enabled", false))
                 {
                     var master = scope.ServiceProvider.GetRequiredService<AgentMaster>();
@@ -49,14 +61,6 @@ public sealed class CaseStartedPipelineHostedService(
                         : AgentRunTrigger.CaseStarted;
                     var run = await master.CreateRunAsync(work.CaseId, trigger, stoppingToken).ConfigureAwait(false);
                     await master.ExecuteRunAsync(run.Id, stoppingToken).ConfigureAwait(false);
-                }
-                else
-                {
-                    var runner = scope.ServiceProvider.GetRequiredService<IKycCasePipelineRunner>();
-                    if (work.Kind == CasePipelineKind.Rescreen)
-                        await runner.RunRescreenAsync(work.CaseId, work.ActorId, stoppingToken).ConfigureAwait(false);
-                    else
-                        await runner.RunCaseStartedAsync(work.CaseId, stoppingToken).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)

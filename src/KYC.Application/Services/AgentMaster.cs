@@ -173,7 +173,8 @@ public class AgentMaster(
                     ct, outcome.PromptHash ?? run.PromptHash);
             }
             await AppendAuditAsync(run.KycCaseId, "AgentTaskCompleted",
-                $"Task {task.Id} ({task.AgentType}) concluída (tentativa {task.Attempt + 1}).",
+                $"Task {task.Id} ({task.AgentType}) concluída (tentativa {task.Attempt + 1})." +
+                AuditAnalysisSuffix(outcome.AnalysisSummary),
                 ct, outcome.PromptHash ?? run.PromptHash);
         }
         else
@@ -235,6 +236,11 @@ public class AgentMaster(
         kyc.RouteToHumanReviewByAgent("AgentMaster", reason);
         await cases.UpdateAsync(kyc, ct);
     }
+
+    private static string AuditAnalysisSuffix(string? summary) =>
+        string.IsNullOrWhiteSpace(summary)
+            ? string.Empty
+            : $" Análise: {summary[..Math.Min(summary.Length, 300)]}";
 
     private async Task AppendAuditAsync(Guid caseId, string action, string details, CancellationToken ct, string? promptHash = null)
     {

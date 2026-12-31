@@ -21,6 +21,10 @@ public sealed class RabbitMqKycCaseConsumerHostedService(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // AM-06: recupera runs Pending/Running interrompidos no arranque (provider RabbitMq).
+        if (configuration.GetValue("Agents:Enabled", false))
+            await RecoverStuckRunsAsync(stoppingToken);
+
         var cs = configuration["KYC_RABBITMQ_CONNECTION"] ?? configuration["RabbitMq:ConnectionString"];
         if (string.IsNullOrWhiteSpace(cs))
         {
@@ -102,5 +106,22 @@ public sealed class RabbitMqKycCaseConsumerHostedService(
         }
 
         await Task.Delay(Timeout.Infinite, stoppingToken);
+    }
+
+    /// <summary>Recovery: reexecuta AgentRuns interrompidos (ex.: após restart do consumer).</summary>
+    private async Task RecoverStuckRunsAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var master = scope.ServiceProvider.GetRequiredService<AgentMaster>();
+            var count = await master.RecoverStuckRunsAsync(ct);
+            if (count > 0)
+                log.LogInformation("Recovery de agentes (RabbitMq): {Count} run(s) reexecutados.", count);
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning(ex, "Recovery de agent runs falhou.");
+        }
     }
 }

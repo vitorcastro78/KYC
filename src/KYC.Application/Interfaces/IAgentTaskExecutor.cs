@@ -13,6 +13,7 @@ namespace KYC.Application.Interfaces;
 /// <param name="PromptHash">Hash do prompt (AM-08), quando aplicável.</param>
 /// <param name="PolicyVersion">Versão da PAC aplicada, quando aplicável.</param>
 /// <param name="ScoringConfigVersion">Versão da configuração de scoring, quando aplicável.</param>
+/// <param name="AnalysisSummary">Resumo factual da análise gravada (audit AM-08 / explainability).</param>
 public sealed record AgentTaskOutcome(
     bool Success,
     string? OutputReference = null,
@@ -23,10 +24,16 @@ public sealed record AgentTaskOutcome(
     string? ModelName = null,
     string? PromptHash = null,
     string? PolicyVersion = null,
-    string? ScoringConfigVersion = null)
+    string? ScoringConfigVersion = null,
+    string? AnalysisSummary = null)
 {
-    public static AgentTaskOutcome Ok(string? outputReference = null, bool fallbackUsed = false, string? fallbackReason = null) =>
-        new(true, outputReference, null, true, fallbackUsed, fallbackReason);
+    public static AgentTaskOutcome Ok(
+        string? outputReference = null,
+        bool fallbackUsed = false,
+        string? fallbackReason = null,
+        string? analysisSummary = null) =>
+        new(true, outputReference, null, true, fallbackUsed, fallbackReason,
+            AnalysisSummary: analysisSummary);
 
     public static AgentTaskOutcome Fail(string error, bool retryable = true) =>
         new(false, null, error, retryable);
