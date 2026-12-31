@@ -53,17 +53,18 @@ jobs:
 
       - name: Copy deploy files
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "mkdir -p $APP_DIR/scripts"
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "mkdir -p $APP_DIR/scripts /opt/kortexio/kyc-edge"
           scp -i ~/.ssh/deploy_key -P "$VPS_PORT" docker-compose.ghcr.yml docker-compose.vps.yml "$VPS_USER@$VPS_HOST:$APP_DIR/"
           scp -i ~/.ssh/deploy_key -P "$VPS_PORT" scripts/deploy-vps.sh "$VPS_USER@$VPS_HOST:$APP_DIR/scripts/"
+          scp -i ~/.ssh/deploy_key -P "$VPS_PORT" deploy/kyc-edge/nginx.conf "$VPS_USER@$VPS_HOST:/opt/kortexio/kyc-edge/nginx.conf"
 
       - name: Deploy (pull + up)
         run: |
           ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "cd $APP_DIR && bash scripts/deploy-vps.sh .env"
 
-      - name: Restart edge (re-resolve kyc-web DNS)
+      - name: Restart edge (apply nginx resolver fix + re-resolve kyc-web DNS)
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "docker restart kortexio-kyc-edge || true"
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "docker exec kortexio-kyc-edge nginx -t && docker exec kortexio-kyc-edge nginx -s reload || docker restart kortexio-kyc-edge"
 
       - name: Apply EF migrations
         run: |
